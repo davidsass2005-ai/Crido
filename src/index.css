@@ -1,0 +1,244 @@
+/* ===== Enviro Credit — Design-Tokens (aus den Mockups) ===== */
+:root {
+  --ink: #141414;
+  --paper: #f4f0e6;
+  --card: #fffdf7;
+  --muted: #4a463e;
+  --orange: #ffa630;
+  --green: #5fd68f;
+  --red: #f0553a;
+  --blue: #6aa8ff;
+  --white: #ffffff;
+
+  --font-pixel: 'Press Start 2P', monospace;
+  --font-body: 'Space Grotesk', Arial, sans-serif;
+
+  --border: 3px solid var(--ink);
+  --shadow: 4px 4px 0 var(--ink);
+  --shadow-sm: 3px 3px 0 var(--ink);
+  --nav-h: 72px;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--ink);
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { cursor: default; }
+h1, h2, h3, p { margin: 0; }
+
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+/* ===== App-Rahmen: mobil vollflächig, am Desktop als Handy-Spalte ===== */
+.app {
+  position: relative;
+  max-width: 440px;
+  min-height: 100%;
+  margin: 0 auto;
+  background: var(--paper);
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: calc(24px + env(safe-area-inset-top)) 16px calc(var(--nav-h) + 24px + env(safe-area-inset-bottom));
+}
+.screen.no-nav { padding-bottom: calc(24px + env(safe-area-inset-bottom)); min-height: 100dvh; }
+
+/* ===== Typo ===== */
+.pixel { font-family: var(--font-pixel); font-weight: 400; }
+.eyebrow { font-family: var(--font-pixel); font-size: 10px; line-height: 1.4; }
+.h1 { font-size: 24px; line-height: 1.2; font-weight: 700; }
+.h2 { font-size: 17px; line-height: 1.25; font-weight: 700; }
+.sub { font-size: 14px; line-height: 1.4; color: var(--muted); }
+.small { font-size: 13px; line-height: 1.4; font-weight: 600; }
+
+.label-dark {
+  align-self: flex-start;
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  line-height: 1.4;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 4px 8px;
+}
+
+.tag {
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 700;
+  border: 2px solid var(--ink);
+  padding: 1px 8px;
+  white-space: nowrap;
+}
+
+/* ===== Karten ===== */
+.card {
+  background: var(--card);
+  border: var(--border);
+  box-shadow: var(--shadow);
+  padding: 14px;
+}
+.card.sm { box-shadow: var(--shadow-sm); }
+.bg-orange { background: var(--orange); }
+.bg-green { background: var(--green); }
+.bg-red { background: var(--red); }
+.bg-blue { background: var(--blue); }
+.bg-white { background: var(--white); }
+.bg-ink { background: var(--ink); color: var(--paper); }
+
+.row { display: flex; align-items: center; gap: 12px; }
+.col { display: flex; flex-direction: column; gap: 6px; }
+.between { justify-content: space-between; }
+.grow { flex: 1 1 0; min-width: 0; }
+
+/* ===== Buttons ===== */
+.btn {
+  height: 44px;
+  padding: 0 14px;
+  border: var(--border);
+  background: var(--white);
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  transition: transform 60ms, box-shadow 60ms;
+}
+.btn:active:not(:disabled) { transform: translate(2px, 2px); }
+.btn.shadow { box-shadow: var(--shadow-sm); }
+.btn.shadow:active:not(:disabled) { box-shadow: 1px 1px 0 var(--ink); }
+.btn.dark { background: var(--ink); color: var(--paper); }
+.btn.orange { background: var(--orange); }
+.btn.green { background: var(--green); }
+.btn.block { width: 100%; height: 52px; font-size: 12px; }
+.btn.text { font-family: var(--font-body); font-size: 14px; font-weight: 700; }
+.btn:disabled { opacity: .55; }
+
+/* ===== Score-Balken ===== */
+.bar {
+  height: 14px;
+  border: 2px solid var(--ink);
+  background: var(--white);
+  overflow: hidden;
+}
+.bar > span { display: block; height: 100%; transition: width 600ms steps(12); }
+
+/* ===== Bottom-Navigation ===== */
+.nav {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 440px;
+  height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--ink);
+  display: flex;
+  z-index: 10;
+}
+.nav button {
+  flex: 1 1 0;
+  border: 0;
+  background: none;
+  color: var(--paper);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.nav button[aria-current='page'] { background: var(--orange); color: var(--ink); font-weight: 700; }
+
+/* ===== Modal / Sheet ===== */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 20, 20, .6);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 30;
+  animation: fade 120ms ease-out;
+}
+.sheet {
+  width: 100%;
+  max-width: 440px;
+  background: var(--paper);
+  border-top: var(--border);
+  padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  animation: up 160ms steps(4);
+}
+
+/* ===== Toast ===== */
+.toast {
+  position: fixed;
+  left: 50%;
+  top: calc(16px + env(safe-area-inset-top));
+  transform: translateX(-50%);
+  z-index: 40;
+  background: var(--green);
+  border: var(--border);
+  box-shadow: var(--shadow);
+  padding: 10px 16px;
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: nowrap;
+  animation: pop 400ms steps(4);
+}
+.toast.minus { background: var(--red); }
+
+/* ===== Chips / Filter ===== */
+.chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.chip {
+  height: 44px;
+  padding: 0 14px;
+  border: var(--border);
+  background: var(--white);
+  font-weight: 700;
+  font-size: 14px;
+  flex: 0 0 auto;
+}
+.chip[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+
+/* ===== Quiz ===== */
+.option {
+  width: 100%;
+  min-height: 52px;
+  text-align: left;
+  padding: 12px 14px;
+  border: var(--border);
+  background: var(--white);
+  box-shadow: var(--shadow-sm);
+  font-size: 16px;
+  font-weight: 700;
+}
+.option:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.option.picked { background: var(--orange); }
+
+.blink { animation: blink 1s steps(1) infinite; }
+
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes up { from { transform: translateY(40px); } }
+@keyframes pop { 0% { transform: translate(-50%, -20px); opacity: 0; } 100% { transform: translate(-50%, 0); opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

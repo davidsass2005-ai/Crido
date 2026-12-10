@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { useStore } from '../store';
+import { stageOf, useStore } from '../store';
 import { ACTIVITY, EVENTS, FRIENDS } from '../data/content';
-import { Avatar, Icon, SectionLabel, Sheet, Sparkle } from '../components/ui';
+import { SectionLabel, Sheet, Sparkle } from '../components/ui';
+import { Sym } from '../components/icons';
+import { Plant } from '../components/Plant';
 
 export function Social() {
   const s = useStore();
@@ -9,8 +11,8 @@ export function Social() {
 
   // Ranking live: deine Punkte gegen die deiner Freunde
   const ranking = [
-    ...FRIENDS.map((f) => ({ id: f.id, name: f.name, color: f.color, hair: f.hair, score: f.enviro, me: false })),
-    { id: 'me', name: 'Du', color: s.avatarColor, hair: s.avatarHair, score: s.enviro, me: true },
+    ...FRIENDS.map((f) => ({ id: f.id, name: f.name, stage: f.stage, bloom: f.bloom, equipped: f.equipped, score: f.enviro, me: false })),
+    { id: 'me', name: 'Du', stage: stageOf(s.xp), bloom: s.bloom, equipped: s.equipped, score: s.enviro, me: true },
   ].sort((a, b) => b.score - a.score);
   const myPlace = ranking.findIndex((r) => r.me) + 1;
   const podium = [ranking[1], ranking[0], ranking[2]];
@@ -28,7 +30,7 @@ export function Social() {
           aria-label="Freund einladen"
           style={{ width: 54, height: 54, borderRadius: '50%', border: 'var(--line)', background: 'var(--yellow)', boxShadow: 'var(--shadow-sm)', display: 'grid', placeItems: 'center' }}
         >
-          <Icon.plus />
+          <Sym name="plus" size={26} />
         </button>
       </header>
 
@@ -50,7 +52,7 @@ export function Social() {
             return (
               <div key={r.id} className="col grow" style={{ alignItems: 'center', gap: 4 }}>
                 {place === 1 && <Sparkle size={18} className="twinkle" />}
-                <Avatar color={r.color} hair={r.hair} size={place === 1 ? 58 : 48} />
+                <Plant stage={r.stage} bloom={r.bloom} equipped={r.equipped} mood={place === 1 ? 'laugh' : 'happy'} size={place === 1 ? 84 : 68} animate={false} shadow={false} />
                 <p style={{ fontWeight: 700, fontSize: 14 }}>{r.name}</p>
                 <div
                   style={{
@@ -89,7 +91,7 @@ export function Social() {
             <span className="display" style={{ width: 18, fontSize: 14 }}>
               {i + 1}
             </span>
-            <Avatar color={r.color} hair={r.hair} size={40} />
+            <Plant stage={r.stage} bloom={r.bloom} equipped={r.equipped} mood="content" size={44} animate={false} shadow={false} />
             <p className="grow" style={{ fontSize: 16, fontWeight: 700 }}>
               {r.name}
             </p>
@@ -145,7 +147,7 @@ export function Social() {
                   if (!isIn) s.showToast('Du bist dabei');
                 }}
               >
-                {isIn ? 'Dabei ✦' : 'Dabei'}
+                {isIn ? (<><Sym name="check" size={14} /> Dabei</>) : 'Dabei'}
               </button>
             </div>
           );
@@ -166,7 +168,7 @@ export function Social() {
               <span style={{ position: 'absolute', right: -14, top: -14, width: 56, height: 56, borderRadius: '50%', background: i % 2 ? 'var(--blue)' : 'var(--green)', opacity: 0.9, border: 'var(--line)' }} />
               <span style={{ position: 'absolute', right: 40, top: 10, width: 14, height: 14, background: 'var(--red)', border: '2px solid var(--ink)', transform: 'rotate(20deg)' }} />
               <div className="row" style={{ position: 'relative' }}>
-                <Avatar color={f.color} hair={f.hair} size={48} />
+                <Plant stage={f.stage} bloom={f.bloom} equipped={f.equipped} mood="happy" size={56} animate={false} shadow={false} />
                 <p className="grow" style={{ fontSize: 17, lineHeight: 1.3, fontWeight: 700, paddingRight: 30 }}>
                   {words.join(' ')} <span className="red-text">{last}</span>!
                 </p>
@@ -176,7 +178,7 @@ export function Social() {
                   {a.meta}
                 </p>
                 <button className={'btn shadow' + (fived ? '' : ' yellow')} style={{ height: 38, fontSize: 11 }} disabled={fived} onClick={() => s.highFive(a.id)}>
-                  {fived ? '✋ Gesendet' : '✋ High Five'}
+                  <Sym name={fived ? 'check' : 'hand'} size={16} /> {fived ? 'Gesendet' : 'High Five'}
                 </button>
               </div>
             </div>

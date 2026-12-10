@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { QUESTS, type Quest } from '../data/content';
 import { isDoneThisWeek, useStore } from '../store';
-import { Icon, Sparkle } from './ui';
-import { Sheet } from './ui';
+import { Sheet, Sparkle } from './ui';
+import { Sym } from './icons';
 
 const CAT_LABEL = { umwelt: 'UMWELT', sozial: 'SOZIAL', team: 'TEAM' } as const;
 
@@ -72,6 +72,18 @@ export function QuestSheet({ id, onClose }: { id: string; onClose: () => void })
 
       <p style={{ fontSize: 15, lineHeight: 1.5 }}>{quest.description}</p>
 
+      <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+        <span className="pill">
+          <Sym name="leaf" size={16} /> +{quest.points} Blätter
+        </span>
+        <span className="pill">
+          <Sym name={quest.score === 'enviro' ? 'drop' : 'sun'} size={16} /> {quest.score === 'enviro' ? 'Wasser' : 'Sonne'} für deine Pflanze
+        </span>
+        <span className="pill">
+          <Sym name="sparkle" size={16} /> +{quest.points * 2} XP
+        </span>
+      </div>
+
       <div className="card sm col flat" style={{ gap: 4, borderStyle: 'dashed' }}>
         <p className="eyebrow">Beleg</p>
         <p className="small">{quest.proof}. Ein Freund bestätigt. Wochenlimit: 1× pro Woche.</p>
@@ -79,7 +91,7 @@ export function QuestSheet({ id, onClose }: { id: string; onClose: () => void })
 
       {done ? (
         <p className="btn block green">
-          <Sparkle size={14} /> Diese Woche geschafft <Sparkle size={14} />
+          <Sym name="check" size={18} /> Diese Woche geschafft
         </p>
       ) : !active ? (
         <button className="btn block dark shadow" onClick={() => accept(id)}>
@@ -96,7 +108,7 @@ export function QuestSheet({ id, onClose }: { id: string; onClose: () => void })
               <img src={photo} alt="Dein Beleg" style={{ width: '100%', maxHeight: 220, objectFit: 'cover', display: 'block' }} />
             ) : (
               <>
-                <Icon.camera />
+                <Sym name="camera" size={26} />
                 <span className="hand" style={{ fontSize: 22 }}>
                   Foto-Beleg aufnehmen
                 </span>

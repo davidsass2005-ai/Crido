@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { levelOf, levelProgress, useStore, XP_PER_LEVEL } from '../store';
+import { levelOf, levelProgress, stageOf, START_LEAVES, useStore, XP_PER_LEVEL } from '../store';
 import { ALL_QUESTIONS, CHAPTERS, XP_PER_ANSWER, weakestChapter } from '../data/quiz';
 import { TIPS } from '../data/content';
-import { Avatar, Bubble, Erdi, ScoreRow, Sparkle } from '../components/ui';
+import { Bubble, ScoreRow, Sparkle } from '../components/ui';
+import { Sym } from '../components/icons';
+import { Plant, type Mood } from '../components/Plant';
+import { Scene } from '../components/Scene';
 
 // Farben der Antwort-Karten (Position, nicht "richtig/falsch")
 const CARD_COLORS = [
@@ -12,50 +15,62 @@ const CARD_COLORS = [
   { bg: 'var(--violet)', fg: 'var(--white)' },
 ];
 
-// ---------- Startscreen ----------
+// ---------- Startscreen: der schlafende Samen ----------
+const INTRO: { mood: Mood; text: string }[] = [
+  { mood: 'sleep', text: 'Zzz …' },
+  { mood: 'wow', text: 'Oh! Hallo! Ich bin ein kleiner Samen.' },
+  { mood: 'meh', text: 'Ich wachse nur, wenn du gut zum Planeten und zu deinen Freunden bist.' },
+  { mood: 'happy', text: 'Wollen wir zusammen eine Blume werden?' },
+];
+
 export function StartScreen() {
   const name = useStore((s) => s.name);
   const setName = useStore((s) => s.setName);
   const setPhase = useStore((s) => s.setPhase);
   const [step, setStep] = useState(0);
+  const [hop, setHop] = useState(0);
+  const last = step >= INTRO.length - 1;
 
-  const intro = [
-    'Moin! Ich bin Erdi. Ich passe auf deinen Credit auf.',
-    'Du sammelst Punkte für Umwelt- und Sozial-Quests, gemeinsam mit deinen Freunden.',
-  ];
+  const tap = () => {
+    setHop(Date.now());
+    if (!last) setStep(step + 1);
+  };
 
   return (
-    <main className="screen no-nav" style={{ justifyContent: 'center', gap: 20 }}>
-      <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', paddingTop: 8 }}>
-        <Sparkle size={26} className="twinkle" style={{ position: 'absolute', left: '18%', top: 6 }} />
-        <Sparkle size={14} className="twinkle" style={{ position: 'absolute', left: '26%', top: 44, animationDelay: '.6s' }} />
-        <Sparkle size={22} className="twinkle" style={{ position: 'absolute', right: '18%', top: 70, animationDelay: '1.1s' }} />
-        <Erdi size={150} mood={step < intro.length ? 'talk' : 'happy'} style={{ display: 'block' }} />
-      </div>
-
-      <h1 className="display" style={{ fontSize: 40, lineHeight: 0.95, textAlign: 'center' }}>
-        ENVIRO
-        <br />
-        <span style={{ background: 'var(--green)', border: 'var(--line)', borderRadius: 12, padding: '2px 12px', display: 'inline-block', marginTop: 6, transform: 'rotate(-2deg)', boxShadow: 'var(--shadow-sm)' }}>
+    <main className="screen no-nav" style={{ gap: 16 }}>
+      <h1 className="display" style={{ fontSize: 34, lineHeight: 0.95, textAlign: 'center', marginTop: 4 }}>
+        ENVIRO{' '}
+        <span style={{ background: 'var(--green)', border: 'var(--line)', borderRadius: 12, padding: '2px 10px', display: 'inline-block', transform: 'rotate(-2deg)', boxShadow: 'var(--shadow-sm)' }}>
           CREDIT
         </span>
       </h1>
 
-      {step < intro.length ? (
-        <>
-          <button onClick={() => setStep(step + 1)} style={{ all: 'unset', cursor: 'pointer', display: 'block' }} aria-label="Weiter">
-            <Bubble dots tail={200}>
-              {intro[step]}
-              <br />
-              <span style={{ fontSize: 17, color: 'var(--muted)' }}>Tippen zum Weiterlesen …</span>
-            </Bubble>
-          </button>
-        </>
-      ) : (
+      <Scene height={400}>
+        <div style={{ position: 'absolute', left: 14, right: 14, top: 14 }}>
+          <Bubble dots={!last} tail={150} style={{ fontSize: 22 }}>
+            {INTRO[step].text}
+            {step === 0 && (
+              <>
+                <br />
+                <span style={{ fontSize: 17, color: 'var(--muted)' }}>Tippe auf den Samen.</span>
+              </>
+            )}
+          </Bubble>
+        </div>
+        <button
+          onClick={tap}
+          aria-label={last ? 'Samen' : 'Samen antippen'}
+          style={{ position: 'absolute', left: '50%', bottom: 30, transform: 'translateX(-50%)', border: 0, background: 'none', padding: 0, cursor: 'pointer' }}
+        >
+          <Plant key={hop} stage={0} mood={INTRO[step].mood} size={240} jump={hop > 0} />
+        </button>
+      </Scene>
+
+      {last ? (
         <>
           <div className="card col" style={{ gap: 10 }}>
             <label htmlFor="name" className="eyebrow">
-              Wie heißt du?
+              Wie heißen wir?
             </label>
             <input
               id="name"
@@ -64,26 +79,20 @@ export function StartScreen() {
               placeholder="Dein Spielername"
               maxLength={20}
               autoComplete="nickname"
-              autoFocus
-              style={{
-                height: 52,
-                border: 'var(--line)',
-                borderRadius: 14,
-                padding: '0 16px',
-                fontSize: 22,
-                fontFamily: 'var(--font-hand)',
-                background: 'var(--white)',
-                color: 'var(--ink)',
-              }}
+              style={{ height: 52, border: 'var(--line)', borderRadius: 14, padding: '0 16px', fontSize: 22, fontFamily: 'var(--font-hand)', background: 'var(--white)', color: 'var(--ink)' }}
             />
             <p className="small" style={{ color: 'var(--muted)' }}>
-              Level 0 ist ein Quiz: {ALL_QUESTIONS.length} Fragen in {CHAPTERS.length} Kapiteln, etwa 3 Minuten.
+              Level 0 ist ein Quiz: {ALL_QUESTIONS.length} Fragen in {CHAPTERS.length} Kapiteln, etwa 3 Minuten. Danach keimt dein Samen.
             </p>
           </div>
           <button className="btn block dark shadow" disabled={!name.trim()} onClick={() => setPhase('quiz')}>
             <Sparkle size={14} color="var(--milk)" /> Press Start <Sparkle size={14} color="var(--milk)" />
           </button>
         </>
+      ) : (
+        <button className="btn block shadow" onClick={tap}>
+          Weiter <Sym name="right" size={18} />
+        </button>
       )}
 
       <p className="small" style={{ textAlign: 'center', color: 'var(--muted)' }}>
@@ -105,6 +114,9 @@ export function QuizScreen() {
 
   const q = ALL_QUESTIONS[index];
   const total = ALL_QUESTIONS.length;
+  const progress = index / total;
+  // Der Samen wird mit jeder Antwort wacher
+  const mood: Mood = picked !== null ? 'wow' : progress < 0.25 ? 'sad' : progress < 0.6 ? 'meh' : 'happy';
 
   const choose = (optIndex: number, points: number) => {
     if (picked !== null) return;
@@ -122,52 +134,48 @@ export function QuizScreen() {
   if (chapterDone) {
     const xp = XP_PER_ANSWER * ALL_QUESTIONS.filter((x) => x.chapter.title === chapterDone).length;
     return (
-      <main className="screen no-nav" style={{ justifyContent: 'center', gap: 20, alignItems: 'center', textAlign: 'center' }}>
-        <div style={{ position: 'relative' }}>
-          <Sparkle size={28} className="twinkle" style={{ position: 'absolute', left: -30, top: 10 }} />
-          <Sparkle size={18} className="twinkle" style={{ position: 'absolute', right: -24, top: 0, animationDelay: '.7s' }} />
-          <div className="float">
-            <Erdi size={140} mood="wow" />
+      <main className="screen no-nav" style={{ justifyContent: 'center', gap: 18, textAlign: 'center' }}>
+        <Scene height={260}>
+          <Sparkle size={26} className="twinkle" style={{ position: 'absolute', left: '22%', top: 40 }} />
+          <Sparkle size={16} className="twinkle" style={{ position: 'absolute', right: '24%', top: 70, animationDelay: '.6s' }} />
+          <div style={{ position: 'absolute', left: '50%', bottom: 26, transform: 'translateX(-50%)' }}>
+            <Plant stage={0} mood="laugh" size={190} jump />
           </div>
-        </div>
-        <Bubble tail={150} style={{ alignSelf: 'stretch' }}>
-          Stark! Kapitel <b>{chapterDone}</b> geschafft.
-          <br />
-          Als Nächstes: {q.chapter.emoji} {q.chapter.title}
+        </Scene>
+        <Bubble tail={150}>
+          Kapitel <b>{chapterDone}</b> geschafft! Ich werde langsam wach.
         </Bubble>
-        <p className="pill" style={{ background: 'var(--yellow)', fontSize: 16, padding: '4px 14px' }}>
+        <p className="pill" style={{ background: 'var(--yellow)', fontSize: 16, padding: '4px 14px', alignSelf: 'center' }}>
           <Sparkle size={12} /> +{xp} XP
         </p>
         <button className="btn block dark shadow" onClick={() => setChapterDone(null)}>
-          Weiter
+          Weiter mit {q.chapter.title} <Sym name="right" size={18} />
         </button>
       </main>
     );
   }
 
   return (
-    <main className="screen no-nav" style={{ gap: 14 }}>
+    <main className="screen no-nav" style={{ gap: 12 }}>
       <div className="row between">
         <p className="eyebrow">
           Frage {index + 1} / {total}
         </p>
         <p className="pill" style={{ background: 'var(--yellow)' }}>
-          {q.chapter.emoji} {q.chapter.title}
+          <Sym name={q.chapter.icon} size={18} /> {q.chapter.title}
         </p>
       </div>
       <div className="bar">
-        <span style={{ width: `${(index / total) * 100}%`, background: 'var(--green)' }} />
+        <span style={{ width: `${progress * 100}%`, background: 'var(--green)' }} />
       </div>
 
-      {/* Bühne: Erdi hinter dem Tresen */}
-      <div className="stage" style={{ height: 180 }}>
-        <Sparkle size={16} color="#fff" className="twinkle" style={{ position: 'absolute', left: 24, top: 22 }} />
-        <Sparkle size={11} color="#fff" className="twinkle" style={{ position: 'absolute', right: 34, top: 36, animationDelay: '.8s' }} />
-        <Erdi size={150} mood={picked === null ? 'talk' : 'wow'} style={{ position: 'relative', marginBottom: -4, zIndex: 1 }} />
-        <div className="counter" style={{ zIndex: 2 }} />
-      </div>
+      <Scene height={170}>
+        <div style={{ position: 'absolute', left: '50%', bottom: 14, transform: 'translateX(-50%)' }}>
+          <Plant key={picked === null ? index : 'p'} stage={0} mood={mood} size={160} jump={picked !== null} />
+        </div>
+      </Scene>
 
-      <Bubble dots tail={60} style={{ marginTop: -2 }}>
+      <Bubble dots tail={150} style={{ marginTop: 4 }}>
         {q.text}
       </Bubble>
 
@@ -189,7 +197,7 @@ export function QuizScreen() {
 
       <div className="row between" style={{ marginTop: 'auto', paddingTop: 8 }}>
         <button className="btn ghost" onClick={() => setIndex(index - 1)} style={{ visibility: index === 0 ? 'hidden' : 'visible' }}>
-          ← Zurück
+          <Sym name="left" size={18} /> Zurück
         </button>
         <p className="pill" style={{ background: 'var(--yellow)' }}>
           <Sparkle size={10} /> +{XP_PER_ANSWER} XP
@@ -199,25 +207,31 @@ export function QuizScreen() {
   );
 }
 
-// ---------- Ergebnis ----------
+// ---------- Ergebnis: der Samen keimt ----------
 export function ResultScreen() {
   const s = useStore();
   const weakest = weakestChapter(s.answers);
   const lvl = levelOf(s.xp);
+  const stage = stageOf(s.xp);
 
   return (
-    <main className="screen no-nav" style={{ justifyContent: 'center', gap: 18 }}>
+    <main className="screen no-nav" style={{ gap: 16 }}>
       <p className="eyebrow" style={{ textAlign: 'center' }}>
         Level 0 geschafft
       </p>
-      <div style={{ position: 'relative', alignSelf: 'center' }}>
-        <Sparkle size={30} className="twinkle" style={{ position: 'absolute', left: -44, top: 4 }} />
-        <Sparkle size={16} className="twinkle" style={{ position: 'absolute', left: -22, top: 40, animationDelay: '.5s' }} />
-        <Sparkle size={26} className="twinkle" style={{ position: 'absolute', right: -40, bottom: 8, animationDelay: '1s' }} />
-        <Avatar color={s.avatarColor} hair={s.avatarHair} size={124} />
-      </div>
+      <Scene height={280}>
+        <Sparkle size={28} className="twinkle" style={{ position: 'absolute', left: '12%', top: 30 }} />
+        <Sparkle size={18} className="twinkle" style={{ position: 'absolute', right: '14%', top: 50, animationDelay: '.6s' }} />
+        <div className="row center" style={{ position: 'absolute', left: 0, right: 0, bottom: 22, gap: 0, alignItems: 'flex-end' }}>
+          <Plant stage={0} mood="content" size={110} animate={false} style={{ opacity: 0.6 }} />
+          <div style={{ marginBottom: 60 }}>
+            <Sym name="right" size={30} />
+          </div>
+          <Plant stage={stage} mood="laugh" size={200} jump />
+        </div>
+      </Scene>
       <div style={{ textAlign: 'center' }}>
-        <h1 className="h1">{s.name || 'Player'}</h1>
+        <h1 className="h1">Du bist gekeimt, {s.name || 'Player'}!</h1>
         <p style={{ fontWeight: 700, marginTop: 4 }}>
           lv. {lvl} <span className="sub">({s.xp} exp)</span>
         </p>
@@ -236,18 +250,23 @@ export function ResultScreen() {
         <p className="eyebrow">Dein Start-Credit</p>
         <ScoreRow label="Enviro" value={s.enviro} color="var(--green)" />
         <ScoreRow label="Social" value={s.social} color="var(--red)" />
+        <p className="pill" style={{ alignSelf: 'flex-start' }}>
+          <Sym name="leaf" size={16} /> {START_LEAVES} Blätter Startguthaben für den Laden
+        </p>
       </section>
 
-      <div className="row" style={{ alignItems: 'flex-start', gap: 6 }}>
-        <Erdi size={64} style={{ flex: '0 0 auto' }} />
-        <Bubble left style={{ fontSize: 19, flex: 1 }}>
-          {TIPS[weakest.id]}
-        </Bubble>
-      </div>
+      <section className="card sm row" style={{ alignItems: 'flex-start' }}>
+        <Sym name="bulb" size={30} />
+        <div className="col grow">
+          <p className="eyebrow">Dein größter Hebel</p>
+          <p className="small">{TIPS[weakest.id]}</p>
+        </div>
+      </section>
 
       <button
         className="btn block dark shadow"
         onClick={() => {
+          s.markStageSeen(stage);
           s.setTab('home');
           s.setPhase('app');
         }}

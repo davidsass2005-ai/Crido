@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { isDoneThisWeek, useStore } from '../store';
 import { QUESTS, type QuestCategory } from '../data/content';
 import { PointsBadge, QuestSheet, catLabel, questColors } from '../components/QuestSheet';
+import { Sym, type SymName } from '../components/icons';
 
-const FILTERS: { id: 'alle' | QuestCategory; label: string }[] = [
+const FILTERS: { id: 'alle' | QuestCategory; label: string; icon?: SymName }[] = [
   { id: 'alle', label: 'Alle' },
-  { id: 'umwelt', label: '🌱 Umwelt' },
-  { id: 'sozial', label: '🤝 Sozial' },
-  { id: 'team', label: '⚑ Team' },
+  { id: 'umwelt', label: 'Umwelt', icon: 'sprout' },
+  { id: 'sozial', label: 'Sozial', icon: 'people' },
+  { id: 'team', label: 'Team', icon: 'flag' },
 ];
 
 // Kalender nur als "frei" / "belegt", ohne Termindetails (Beispieldaten)
@@ -33,7 +34,7 @@ export function Quests() {
       <header className="col" style={{ gap: 2 }}>
         <p className="eyebrow">Quests</p>
         <h1 className="h1">Quest-Markt</h1>
-        <p className="sub">Wähle deine nächste Mission. Passend zu deinem Kalender.</p>
+        <p className="sub">Jede Quest gibt Blätter und versorgt deine Pflanze: Umwelt mit Wasser, Sozial mit Sonne.</p>
       </header>
 
       <section className="card sm col" style={{ gap: 8, padding: '12px 10px' }} aria-label="Deine Woche">
@@ -54,8 +55,8 @@ export function Quests() {
 
       <div className="chips" role="group" aria-label="Filter">
         {FILTERS.map((f) => (
-          <button key={f.id} className="chip" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
-            {f.label}
+          <button key={f.id} className="chip" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }} aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
+            {f.icon && <Sym name={f.icon} size={18} />} {f.label}
           </button>
         ))}
       </div>
@@ -66,7 +67,7 @@ export function Quests() {
           const isActive = active.includes(q.id);
           const c = questColors(q);
           return (
-            <article key={q.id} className="card row" style={{ background: c.bg, color: c.fg, padding: '14px 14px', opacity: done ? 0.65 : 1, alignItems: 'stretch' }}>
+            <article key={q.id} className="card row" style={{ background: c.bg, color: c.fg, padding: 14, opacity: done ? 0.65 : 1, alignItems: 'stretch' }}>
               <div className="col grow" style={{ gap: 6 }}>
                 <div className="row" style={{ gap: 6 }}>
                   <span className="tag-dark">{catLabel(q)}</span>
@@ -85,7 +86,17 @@ export function Quests() {
                   style={{ alignSelf: 'flex-start', height: 38, marginTop: 4, fontSize: 11 }}
                   onClick={() => setOpen(q.id)}
                 >
-                  {done ? 'Fertig ✦' : isActive ? 'Aktiv →' : 'Start'}
+                  {done ? (
+                    <>
+                      <Sym name="check" size={16} /> Fertig
+                    </>
+                  ) : isActive ? (
+                    <>
+                      Aktiv <Sym name="right" size={16} />
+                    </>
+                  ) : (
+                    'Start'
+                  )}
                 </button>
               </div>
               <div style={{ display: 'flex', alignItems: 'center' }}>

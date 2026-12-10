@@ -1,6 +1,7 @@
 // Beispielinhalte für den Prototyp. Später kommen Quests, Freunde und Events aus dem Backend.
 
 import type { Score } from './quiz';
+import type { Equipped, Stage } from '../components/Plant';
 
 export type QuestCategory = 'umwelt' | 'sozial' | 'team';
 
@@ -102,23 +103,22 @@ export const QUESTS: Quest[] = [
 
 export const DAILY_QUEST_ID = 'muell';
 
-// Farben aus der Palette: Azure, Watermelon, Lemon, Malachite, Amethyst
-export const AVATAR_COLORS = ['#1283EB', '#FF5E54', '#FFE459', '#2BBF5D', '#7B61FF'];
-export const HAIR_STYLES = ['Kurz', 'Mütze', 'Locken', 'Lang'];
+
 
 export interface Friend {
   id: string;
   name: string;
-  color: string;
-  hair: number;
+  stage: Stage;
+  bloom: string;
+  equipped: Equipped;
   enviro: number;
   social: number;
 }
 
 export const FRIENDS: Friend[] = [
-  { id: 'mia', name: 'Mia', color: '#FF5E54', hair: 3, enviro: 812, social: 640 },
-  { id: 'jonas', name: 'Jonas', color: '#FFE459', hair: 1, enviro: 701, social: 590 },
-  { id: 'lena', name: 'Lena', color: '#2BBF5D', hair: 2, enviro: 655, social: 720 },
+  { id: 'mia', name: 'Mia', stage: 4, bloom: 'koralle', equipped: { head: 'blumenkranz', hand: 'giesskanne' }, enviro: 812, social: 640 },
+  { id: 'jonas', name: 'Jonas', stage: 2, bloom: 'sonne', equipped: { head: 'muetze', neck: 'schal' }, enviro: 701, social: 590 },
+  { id: 'lena', name: 'Lena', stage: 3, bloom: 'sonne', equipped: { face: 'brille', pet: 'frosch' }, enviro: 655, social: 720 },
 ];
 
 export interface CrewEvent {

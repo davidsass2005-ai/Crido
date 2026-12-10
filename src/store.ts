@@ -1,7 +1,9 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { ALL_QUESTIONS, computeStartScore, XP_PER_ANSWER, type Score } from './data/quiz';
-import { AVATAR_COLORS, COMMUNITY_GOAL, QUESTS } from './data/content';
+import { COMMUNITY_GOAL, QUESTS } from './data/content';
+import { BLOOMS, itemById, type Slot } from './data/shop';
+import { stageForLevel, type Equipped, type Stage } from './components/Plant';
 
 export type Phase = 'start' | 'quiz' | 'result' | 'app';
 export type Tab = 'home' | 'social' | 'quests' | 'profil';
@@ -14,9 +16,21 @@ export interface LogEntry {
   ts: number;
 }
 
+/** Bedürfnisse der Pflanze (0–100). Sinken mit der Zeit, steigen durch echtes Verhalten. */
+export interface Needs {
+  water: number; // Umwelt-Quests, Gießen
+  sun: number; // Social-Quests, Events, High Fives
+  mood: number; // Streicheln, Streak
+  ts: number;
+}
+
 export const MAX_SCORE = 1000;
-export const XP_PER_LEVEL = 150;
-const DAY = 24 * 60 * 60 * 1000;
+export const XP_PER_LEVEL = 100;
+export const START_LEAVES = 100;
+export const WATER_COOLDOWN = 4 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+const DECAY = { water: 3, sun: 2.5, mood: 4 }; // Punkte pro Stunde
 
 const dayKey = (ts: number) => new Date(ts).toISOString().slice(0, 10);
 
@@ -29,12 +43,24 @@ export function weekKey(ts = Date.now()) {
   return dayKey(d.getTime());
 }
 
+const clamp = (n: number, max = MAX_SCORE) => Math.max(0, Math.min(max, n));
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+/** Aktuelle Bedürfnisse inklusive Zeitverfall seit dem letzten Stand. */
+export function currentNeeds(n: Needs, now = Date.now()): Needs {
+  const h = Math.max(0, (now - n.ts) / HOUR);
+  return {
+    water: clamp(n.water - DECAY.water * h, 100),
+    sun: clamp(n.sun - DECAY.sun * h, 100),
+    mood: clamp(n.mood - DECAY.mood * h, 100),
+    ts: now,
+  };
+}
+
 interface State {
   phase: Phase;
   tab: Tab;
   name: string;
-  avatarColor: string;
-  avatarHair: number;
   answers: Record<string, number>;
   enviro: number;
   social: number;
@@ -47,6 +73,16 @@ interface State {
   streak: number;
   lastActiveDay: string | null;
   communityKg: number;
+  // Pflanze
+  leaves: number;
+  owned: string[];
+  equipped: Equipped;
+  bloom: string;
+  ownedBlooms: string[];
+  needs: Needs;
+  lastWatered: number;
+  sleeping: boolean;
+  seenStage: Stage;
   toast: { text: string; minus?: boolean } | null;
 }
 
@@ -54,8 +90,6 @@ interface Actions {
   setPhase: (p: Phase) => void;
   setTab: (t: Tab) => void;
   setName: (n: string) => void;
-  setAvatarColor: (c: string) => void;
-  setAvatarHair: (h: number) => void;
   answer: (questionId: string, points: number) => void;
   finishQuiz: () => void;
   acceptQuest: (id: string) => void;
@@ -64,6 +98,17 @@ interface Actions {
   addEntry: (text: string, score: Score, delta: number) => void;
   toggleEvent: (id: string) => void;
   highFive: (id: string) => void;
+  // Pflanze
+  boostNeeds: (d: Partial<Omit<Needs, 'ts'>>) => void;
+  water: () => boolean;
+  pet: () => void;
+  toggleSleep: () => void;
+  buy: (id: string) => boolean;
+  equip: (id: string) => void;
+  unequip: (slot: Slot) => void;
+  buyBloom: (id: string) => boolean;
+  setBloom: (id: string) => void;
+  markStageSeen: (s: Stage) => void;
   showToast: (text: string, minus?: boolean) => void;
   clearToast: () => void;
   reset: () => void;
@@ -73,8 +118,6 @@ const initial: State = {
   phase: 'start',
   tab: 'home',
   name: '',
-  avatarColor: AVATAR_COLORS[0],
-  avatarHair: 0,
   answers: {},
   enviro: 0,
   social: 0,
@@ -87,11 +130,17 @@ const initial: State = {
   streak: 0,
   lastActiveDay: null,
   communityKg: COMMUNITY_GOAL.current,
+  leaves: 0,
+  owned: [],
+  equipped: {},
+  bloom: BLOOMS[0].id,
+  ownedBlooms: [BLOOMS[0].id],
+  needs: { water: 60, sun: 60, mood: 70, ts: Date.now() },
+  lastWatered: 0,
+  sleeping: false,
+  seenStage: 0,
   toast: null,
 };
-
-const clamp = (n: number) => Math.max(0, Math.min(MAX_SCORE, n));
-const uid = () => Math.random().toString(36).slice(2, 10);
 
 export const useStore = create<State & Actions>()(
   persist(
@@ -104,8 +153,6 @@ export const useStore = create<State & Actions>()(
         window.scrollTo({ top: 0 });
       },
       setName: (name) => set({ name }),
-      setAvatarColor: (avatarColor) => set({ avatarColor }),
-      setAvatarHair: (avatarHair) => set({ avatarHair }),
 
       answer: (questionId, points) => set((s) => ({ answers: { ...s.answers, [questionId]: points } })),
 
@@ -117,8 +164,10 @@ export const useStore = create<State & Actions>()(
           enviro: start.enviro,
           social: start.social,
           xp: answered * XP_PER_ANSWER,
+          leaves: START_LEAVES,
           phase: 'result',
           log: [],
+          needs: { water: 70, sun: 70, mood: 90, ts: Date.now() },
         });
       },
 
@@ -126,7 +175,7 @@ export const useStore = create<State & Actions>()(
         const s = get();
         if (s.activeQuests.includes(id)) return;
         set({ activeQuests: [...s.activeQuests, id] });
-        get().showToast('QUEST ANGENOMMEN');
+        get().showToast('Quest angenommen');
       },
 
       dropQuest: (id) => set((s) => ({ activeQuests: s.activeQuests.filter((q) => q !== id) })),
@@ -146,9 +195,12 @@ export const useStore = create<State & Actions>()(
             streak,
             lastActiveDay: today,
             xp: s.xp + quest.points * 2,
+            leaves: s.leaves + quest.points,
             communityKg: id === 'muell' ? s.communityKg + 2 : s.communityKg,
           };
         });
+        // Echte Quests füttern die Pflanze
+        get().boostNeeds(quest.score === 'enviro' ? { water: quest.points * 2, mood: 10 } : { sun: quest.points * 2, mood: 10 });
         get().addEntry(quest.title, quest.score, quest.points);
       },
 
@@ -157,33 +209,104 @@ export const useStore = create<State & Actions>()(
           [score]: clamp(s[score] + delta),
           log: [{ id: uid(), text, score, delta, ts: Date.now() }, ...s.log].slice(0, 100),
         }));
-        get().showToast(`${delta > 0 ? '+' : '−'}${Math.abs(delta)} ${score === 'enviro' ? 'ENVIRO' : 'SOCIAL'}`, delta < 0);
+        get().showToast(`${delta > 0 ? '+' : '−'}${Math.abs(delta)} ${score === 'enviro' ? 'Enviro' : 'Social'}`, delta < 0);
       },
 
-      toggleEvent: (id) =>
-        set((s) => ({
-          joinedEvents: s.joinedEvents.includes(id) ? s.joinedEvents.filter((e) => e !== id) : [...s.joinedEvents, id],
-        })),
+      toggleEvent: (id) => {
+        const joining = !get().joinedEvents.includes(id);
+        set((s) => ({ joinedEvents: joining ? [...s.joinedEvents, id] : s.joinedEvents.filter((e) => e !== id) }));
+        if (joining) get().boostNeeds({ sun: 8 });
+      },
 
       highFive: (id) => {
         if (get().highFives.includes(id)) return;
-        set((s) => ({ highFives: [...s.highFives, id] }));
-        get().showToast('HIGH FIVE! ✋');
+        set((s) => ({ highFives: [...s.highFives, id], leaves: s.leaves + 2 }));
+        get().boostNeeds({ sun: 5 });
+        get().showToast('High Five! +2 Blätter');
       },
+
+      boostNeeds: (d) =>
+        set((s) => {
+          const n = currentNeeds(s.needs);
+          return {
+            needs: {
+              water: clamp(n.water + (d.water ?? 0), 100),
+              sun: clamp(n.sun + (d.sun ?? 0), 100),
+              mood: clamp(n.mood + (d.mood ?? 0), 100),
+              ts: n.ts,
+            },
+          };
+        }),
+
+      water: () => {
+        const s = get();
+        if (Date.now() - s.lastWatered < WATER_COOLDOWN) return false;
+        set({ lastWatered: Date.now(), sleeping: false });
+        get().boostNeeds({ water: 25, mood: 5 });
+        return true;
+      },
+
+      pet: () => {
+        if (get().sleeping) return;
+        get().boostNeeds({ mood: 4 });
+      },
+
+      toggleSleep: () => set((s) => ({ sleeping: !s.sleeping })),
+
+      buy: (id) => {
+        const item = itemById(id);
+        const s = get();
+        if (!item || s.owned.includes(id) || s.leaves < item.price) return false;
+        if (item.minLevel && levelOf(s.xp) < item.minLevel) return false;
+        set({ leaves: s.leaves - item.price, owned: [...s.owned, id], equipped: { ...s.equipped, [item.slot]: id } });
+        get().boostNeeds({ mood: 15 });
+        get().showToast(`${item.name} gekauft`);
+        return true;
+      },
+
+      equip: (id) => {
+        const item = itemById(id);
+        if (!item || !get().owned.includes(id)) return;
+        set((s) => ({ equipped: { ...s.equipped, [item.slot]: id } }));
+      },
+
+      unequip: (slot) =>
+        set((s) => {
+          const e = { ...s.equipped };
+          delete e[slot];
+          return { equipped: e };
+        }),
+
+      buyBloom: (id) => {
+        const b = BLOOMS.find((x) => x.id === id);
+        const s = get();
+        if (!b || s.ownedBlooms.includes(id) || s.leaves < b.price) return false;
+        set({ leaves: s.leaves - b.price, ownedBlooms: [...s.ownedBlooms, id], bloom: id });
+        get().showToast(`${b.name} gekauft`);
+        return true;
+      },
+
+      setBloom: (id) => {
+        if (get().ownedBlooms.includes(id)) set({ bloom: id });
+      },
+
+      markStageSeen: (seenStage) => set({ seenStage }),
 
       showToast: (text, minus) => set({ toast: { text, minus } }),
       clearToast: () => set({ toast: null }),
 
-      reset: () => set({ ...initial }),
+      reset: () => set({ ...initial, needs: { ...initial.needs, ts: Date.now() } }),
     }),
     {
       name: 'enviro-credit',
-      version: 2,
-      // v1 -> v2: neue Farbpalette, Frisur hinzugefügt
+      version: 3,
+      // v2 -> v3: Pflanze statt Avatar, Blätter, Laden, Bedürfnisse
       migrate: (persisted) => {
-        const s = (persisted ?? {}) as Partial<State>;
-        if (!s.avatarColor || !AVATAR_COLORS.includes(s.avatarColor)) s.avatarColor = AVATAR_COLORS[0];
-        if (typeof s.avatarHair !== 'number') s.avatarHair = 0;
+        const s = { ...initial, ...((persisted ?? {}) as Partial<State>) } as State & { avatarColor?: string; avatarHair?: number };
+        delete s.avatarColor;
+        delete s.avatarHair;
+        if (s.phase === 'app' && !s.leaves) s.leaves = START_LEAVES;
+        s.seenStage = stageForLevel(levelOf(s.xp));
         return s as State & Actions;
       },
       partialize: (s) => {
@@ -197,6 +320,7 @@ export const useStore = create<State & Actions>()(
 // ---- abgeleitete Werte ----
 export const levelOf = (xp: number) => 1 + Math.floor(xp / XP_PER_LEVEL);
 export const levelProgress = (xp: number) => (xp % XP_PER_LEVEL) / XP_PER_LEVEL;
+export const stageOf = (xp: number) => stageForLevel(levelOf(xp));
 
 export function weekGain(log: LogEntry[]) {
   const since = Date.now() - 7 * DAY;

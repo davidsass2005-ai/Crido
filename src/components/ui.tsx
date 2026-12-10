@@ -1,97 +1,9 @@
-import { useEffect, useId, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, type CSSProperties, type ReactNode } from 'react';
+import { Sym } from './icons';
 import { useStore, type Tab } from '../store';
 
-const INK = '#282828';
-const SKIN = '#FFF1E4';
-
-// ---------- Doodle-Avatar ----------
-// hair: 0 kurz, 1 Mütze, 2 Locken, 3 lang
-export function Avatar({ color, hair = 0, size = 44, ring = true }: { color: string; hair?: number; size?: number; ring?: boolean }) {
-  const clip = useId();
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" style={{ flex: '0 0 auto', display: 'block' }}>
-      <defs>
-        <clipPath id={clip}>
-          <circle cx="32" cy="32" r="29" />
-        </clipPath>
-      </defs>
-      <circle cx="32" cy="32" r="29" fill={color} />
-      <g clipPath={`url(#${clip})`} stroke={INK} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round">
-        {hair === 3 && <path d="M15 44 C10 14 54 14 49 44 L49 66 L15 66 Z" fill={INK} />}
-        <path d="M20 66 C20 56 26 52 32 52 C38 52 44 56 44 66" fill={SKIN} />
-        <ellipse cx="32" cy="37" rx="14" ry="15" fill={SKIN} />
-        {hair === 0 && <path d="M17.5 35 C16 19 47 17 46.5 35 C42 27 34 30 29 25 C26 29 21 30 17.5 35 Z" fill={INK} />}
-        {hair === 1 && (
-          <>
-            <path d="M16 31 C16 13 48 13 48 31 Z" fill="#FFE459" />
-            <rect x="15" y="27" width="34" height="7" rx="3.5" fill="#FF5E54" />
-            <circle cx="32" cy="12" r="4" fill="#FF5E54" />
-          </>
-        )}
-        {hair === 2 &&
-          [
-            [19, 30], [23, 23], [30, 20], [37, 20], [43, 24], [46, 31],
-          ].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="6" fill={INK} />)}
-        {hair === 3 && <path d="M18 34 C18 22 46 22 46 34 C40 28 26 28 18 34 Z" fill={INK} />}
-      </g>
-      <circle cx="26.5" cy="38" r="2" fill={INK} />
-      <circle cx="37.5" cy="38" r="2" fill={INK} />
-      <circle cx="23" cy="43" r="2.6" fill="#FF5E54" opacity=".35" />
-      <circle cx="41" cy="43" r="2.6" fill="#FF5E54" opacity=".35" />
-      <path d="M28 44.5 Q32 48 36 44.5" fill="none" stroke={INK} strokeWidth="2.2" strokeLinecap="round" />
-      {ring && <circle cx="32" cy="32" r="29" fill="none" stroke={INK} strokeWidth="2.5" />}
-    </svg>
-  );
-}
-
-// ---------- Maskottchen "Erdi" (gezeichnete Weltkugel) ----------
-export function Erdi({ size = 120, mood = 'happy', style }: { size?: number; mood?: 'happy' | 'talk' | 'wow'; style?: CSSProperties }) {
-  const clip = useId();
-  return (
-    <svg width={size} height={size} viewBox="0 0 120 120" aria-hidden="true" style={style}>
-      <defs>
-        <clipPath id={clip}>
-          <circle cx="60" cy="62" r="46" />
-        </clipPath>
-      </defs>
-      {/* Ärmchen */}
-      <path d="M16 70 C6 66 6 54 12 50" fill="none" stroke={INK} strokeWidth="3.5" strokeLinecap="round" />
-      <path d="M104 70 C114 64 112 50 106 46" fill="none" stroke={INK} strokeWidth="3.5" strokeLinecap="round" />
-      <circle cx="60" cy="62" r="46" fill="#1283EB" />
-      <g clipPath={`url(#${clip})`} fill="#2BBF5D" stroke={INK} strokeWidth="3" strokeLinejoin="round">
-        <path d="M8 40 C22 30 34 34 36 44 C38 54 26 56 28 68 C30 80 16 84 8 80 Z" />
-        <path d="M70 14 C84 12 98 20 104 30 C96 34 86 30 80 36 C74 42 64 34 70 14 Z" />
-        <path d="M78 86 C88 78 104 82 110 92 L110 120 L70 120 C66 106 70 92 78 86 Z" />
-      </g>
-      {/* Punkte-Muster (Globus aus Münzen) */}
-      <g clipPath={`url(#${clip})`} fill="#fff" opacity=".35">
-        {Array.from({ length: 36 }, (_, i) => (
-          <circle key={i} cx={20 + (i % 6) * 16} cy={26 + Math.floor(i / 6) * 14} r="1.6" />
-        ))}
-      </g>
-      <circle cx="60" cy="62" r="46" fill="none" stroke={INK} strokeWidth="3.5" />
-      {/* Gesicht */}
-      <ellipse cx="46" cy="56" rx="11" ry="12.5" fill="#fff" stroke={INK} strokeWidth="3" />
-      <ellipse cx="74" cy="56" rx="11" ry="12.5" fill="#fff" stroke={INK} strokeWidth="3" />
-      <circle cx={mood === 'wow' ? 46 : 48} cy="58" r="4.8" fill={INK} />
-      <circle cx={mood === 'wow' ? 74 : 76} cy="58" r="4.8" fill={INK} />
-      <circle cx="49.5" cy="56" r="1.5" fill="#fff" />
-      <circle cx="77.5" cy="56" r="1.5" fill="#fff" />
-      <path d="M36 40 Q44 35 52 39" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" />
-      <path d="M68 39 Q76 35 84 40" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" />
-      {mood === 'talk' || mood === 'wow' ? (
-        <path d="M52 76 Q60 74 68 76 Q66 88 60 88 Q54 88 52 76 Z" fill="#FF5E54" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
-      ) : (
-        <path d="M50 77 Q60 87 70 77" fill="none" stroke={INK} strokeWidth="3.2" strokeLinecap="round" />
-      )}
-      <circle cx="35" cy="72" r="4.5" fill="#FF5E54" opacity=".45" />
-      <circle cx="85" cy="72" r="4.5" fill="#FF5E54" opacity=".45" />
-    </svg>
-  );
-}
-
 // ---------- Funkel-Stern (4 Zacken) ----------
-export function Sparkle({ size = 18, color = INK, style, className }: { size?: number; color?: string; style?: CSSProperties; className?: string }) {
+export function Sparkle({ size = 18, color = '#282828', style, className }: { size?: number; color?: string; style?: CSSProperties; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={style} className={className}>
       <path d="M12 0 C13 8 16 11 24 12 C16 13 13 16 12 24 C11 16 8 13 0 12 C8 11 11 8 12 0 Z" fill={color} />
@@ -226,7 +138,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         <div className="row between">
           <p className="eyebrow">{title}</p>
           <button className="btn" style={{ width: 44, padding: 0 }} onClick={onClose} aria-label="Schließen">
-            <Icon.close />
+            <Sym name="close" size={20} />
           </button>
         </div>
         {children}
@@ -261,5 +173,14 @@ export function SectionLabel({ children, action }: { children: ReactNode; action
       </h2>
       {action}
     </div>
+  );
+}
+
+/** Blätter-Guthaben (Währung) */
+export function Leaves({ n, size = 15 }: { n: number; size?: number }) {
+  return (
+    <span className="pill" style={{ background: 'var(--white)', fontSize: size }}>
+      <Sym name="leaf" size={size + 3} /> {n}
+    </span>
   );
 }

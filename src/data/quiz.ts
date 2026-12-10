@@ -15,10 +15,12 @@ export interface QuizQuestion {
   options: QuizOption[];
 }
 
+import type { SymName } from '../components/icons';
+
 export interface QuizChapter {
   id: string;
   title: string;
-  emoji: string;
+  icon: SymName;
   questions: QuizQuestion[];
 }
 
@@ -26,7 +28,7 @@ export const CHAPTERS: QuizChapter[] = [
   {
     id: 'mobil',
     title: 'Mobilität',
-    emoji: '🚲',
+    icon: 'bike',
     questions: [
       {
         id: 'flug',
@@ -66,7 +68,7 @@ export const CHAPTERS: QuizChapter[] = [
   {
     id: 'essen',
     title: 'Ernährung',
-    emoji: '🥕',
+    icon: 'carrot',
     questions: [
       {
         id: 'fleisch',
@@ -106,7 +108,7 @@ export const CHAPTERS: QuizChapter[] = [
   {
     id: 'wohnen',
     title: 'Wohnen',
-    emoji: '🏠',
+    icon: 'house',
     questions: [
       {
         id: 'strom',
@@ -146,7 +148,7 @@ export const CHAPTERS: QuizChapter[] = [
   {
     id: 'konsum',
     title: 'Konsum',
-    emoji: '🛍️',
+    icon: 'bag',
     questions: [
       {
         id: 'kleidung',
@@ -186,7 +188,7 @@ export const CHAPTERS: QuizChapter[] = [
   {
     id: 'sozial',
     title: 'Soziales',
-    emoji: '🤝',
+    icon: 'people',
     questions: [
       {
         id: 'ehrenamt',
@@ -240,7 +242,7 @@ export const ALL_QUESTIONS = CHAPTERS.flatMap((c) =>
   c.questions.map((q) => ({ ...q, chapter: c })),
 );
 
-export const XP_PER_ANSWER = 20;
+export const XP_PER_ANSWER = 10;
 
 /** Start-Credit: 250 bis 800 Punkte. Nach oben bleibt Platz zum Aufsteigen (Max 1000). */
 export function computeStartScore(answers: Record<string, number>) {

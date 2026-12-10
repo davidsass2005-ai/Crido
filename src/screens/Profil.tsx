@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { levelOf, levelProgress, useStore, XP_PER_LEVEL } from '../store';
-import { AVATAR_COLORS, HAIR_STYLES } from '../data/content';
+import { levelOf, levelProgress, stageOf, useStore, XP_PER_LEVEL } from '../store';
 import type { Score } from '../data/quiz';
-import { Avatar, ScoreRow, SectionLabel, Sheet, Sparkle } from '../components/ui';
+import { ScoreRow, SectionLabel, Sheet, Sparkle } from '../components/ui';
+import { Sym, type SymName } from '../components/icons';
+import { Plant, STAGES } from '../components/Plant';
+import { ShopSheet } from '../components/ShopSheet';
+import { GrowthSheet } from '../components/GrowthSheet';
 
 // Schnell selbst melden: auch Minuspunkte. Ehrlichkeit ist Teil des Spiels.
 const QUICK: { text: string; score: Score; delta: number }[] = [
@@ -13,8 +16,6 @@ const QUICK: { text: string; score: Score; delta: number }[] = [
   { text: 'Freund beim Umzug geholfen', score: 'social', delta: 10 },
   { text: 'Treffen kurzfristig abgesagt', score: 'social', delta: -3 },
 ];
-
-const UNLOCK_LEVEL = 5;
 
 const timeAgo = (ts: number) => {
   const m = Math.round((Date.now() - ts) / 60000);
@@ -27,17 +28,15 @@ const timeAgo = (ts: number) => {
 
 export function Profil() {
   const s = useStore();
-  const [sheet, setSheet] = useState<null | 'skin' | 'report' | 'reset'>(null);
+  const [sheet, setSheet] = useState<null | 'shop' | 'growth' | 'report' | 'reset'>(null);
   const lvl = levelOf(s.xp);
+  const stage = stageOf(s.xp);
   const close = () => setSheet(null);
 
   return (
     <main className="screen">
       <header style={{ textAlign: 'center' }}>
         <p className="eyebrow">Profil</p>
-        <p className="small" style={{ color: 'var(--muted)' }}>
-          lvl up ↑
-        </p>
       </header>
 
       <div style={{ position: 'relative', alignSelf: 'center', marginTop: 4 }}>
@@ -45,15 +44,16 @@ export function Profil() {
         <Sparkle size={18} className="twinkle" style={{ position: 'absolute', left: -26, top: 42, animationDelay: '.5s' }} />
         <Sparkle size={30} className="twinkle" style={{ position: 'absolute', right: -48, bottom: 18, animationDelay: '1s' }} />
         <Sparkle size={14} className="twinkle" style={{ position: 'absolute', right: -20, bottom: -6, animationDelay: '1.4s' }} />
-        <div className="float">
-          <Avatar color={s.avatarColor} hair={s.avatarHair} size={140} />
-        </div>
+        <Plant stage={stage} bloom={s.bloom} equipped={s.equipped} mood="laugh" size={200} />
       </div>
 
       <div style={{ textAlign: 'center' }}>
         <h1 className="h1" style={{ fontSize: 30 }}>
           {s.name || 'Player'}
         </h1>
+        <p className="pill" style={{ background: 'var(--green)', marginTop: 6 }}>
+          <Sym name="sprout" size={16} /> {STAGES[stage].name}
+        </p>
         <p style={{ fontWeight: 700, fontSize: 17, marginTop: 2 }}>
           lv. {lvl} <span className="sub">({s.xp} exp)</span>
         </p>
@@ -74,14 +74,17 @@ export function Profil() {
       </button>
 
       <div className="row" style={{ justifyContent: 'space-around' }}>
-        {[
-          { icon: '🎨', label: 'Skin', on: () => setSheet('skin') },
-          { icon: '📜', label: 'Quiz neu', on: () => s.setPhase('quiz') },
-          { icon: '↺', label: 'Neustart', on: () => setSheet('reset') },
-        ].map((b) => (
+        {(
+          [
+            { icon: 'shop', label: 'Laden', on: () => setSheet('shop') },
+            { icon: 'sprout', label: 'Wachstum', on: () => setSheet('growth') },
+            { icon: 'scroll', label: 'Quiz neu', on: () => s.setPhase('quiz') },
+            { icon: 'reset', label: 'Neustart', on: () => setSheet('reset') },
+          ] as { icon: SymName; label: string; on: () => void }[]
+        ).map((b) => (
           <div key={b.label} className="col" style={{ alignItems: 'center', gap: 6 }}>
             <button className="circle-btn" onClick={b.on} aria-label={b.label}>
-              {b.icon}
+              <Sym name={b.icon} size={28} />
             </button>
             <span className="small">{b.label}</span>
           </div>
@@ -123,70 +126,8 @@ export function Profil() {
         <p className="small">Wir verkaufen keine Einzeldaten und keinen Credit. Ranking nur unter Freunden und freiwillig. Keine Nähe zu Behörden.</p>
       </section>
 
-      {sheet === 'skin' && (
-        <Sheet title="Dein Look" onClose={close}>
-          <div className="row center">
-            <Avatar color={s.avatarColor} hair={s.avatarHair} size={110} />
-          </div>
-          <p className="eyebrow">Farbe</p>
-          <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
-            {AVATAR_COLORS.map((c, i) => {
-              const locked = i === AVATAR_COLORS.length - 1 && lvl < UNLOCK_LEVEL;
-              return (
-                <button
-                  key={c}
-                  disabled={locked}
-                  onClick={() => s.setAvatarColor(c)}
-                  aria-label={locked ? `Ab Level ${UNLOCK_LEVEL}` : `Farbe ${i + 1}`}
-                  aria-pressed={s.avatarColor === c}
-                  style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: '50%',
-                    background: c,
-                    border: 'var(--line)',
-                    boxShadow: s.avatarColor === c ? '0 0 0 3px var(--milk), 0 0 0 6px var(--ink)' : 'none',
-                    opacity: locked ? 0.4 : 1,
-                    fontSize: 16,
-                  }}
-                >
-                  {locked ? '🔒' : ''}
-                </button>
-              );
-            })}
-          </div>
-          <p className="eyebrow">Frisur</p>
-          <div className="row" style={{ gap: 10, flexWrap: 'wrap' }}>
-            {HAIR_STYLES.map((h, i) => {
-              const locked = i === HAIR_STYLES.length - 1 && lvl < UNLOCK_LEVEL;
-              return (
-                <button
-                  key={h}
-                  disabled={locked}
-                  onClick={() => s.setAvatarHair(i)}
-                  aria-pressed={s.avatarHair === i}
-                  className="col"
-                  style={{
-                    alignItems: 'center',
-                    gap: 4,
-                    padding: 6,
-                    borderRadius: 14,
-                    border: s.avatarHair === i ? 'var(--line)' : '2.5px solid transparent',
-                    background: s.avatarHair === i ? 'var(--yellow)' : 'none',
-                    opacity: locked ? 0.4 : 1,
-                  }}
-                >
-                  <Avatar color={s.avatarColor} hair={i} size={52} />
-                  <span className="small">{locked ? `🔒 Lv ${UNLOCK_LEVEL}` : h}</span>
-                </button>
-              );
-            })}
-          </div>
-          <p className="small" style={{ color: 'var(--muted)' }}>
-            Neue Skins schaltest du durch Level frei. Kein Pay-to-win.
-          </p>
-        </Sheet>
-      )}
+      {sheet === 'shop' && <ShopSheet onClose={close} />}
+      {sheet === 'growth' && <GrowthSheet onClose={close} />}
 
       {sheet === 'report' && (
         <Sheet title="Ehrlich melden" onClose={close}>

@@ -102,20 +102,23 @@ export const QUESTS: Quest[] = [
 
 export const DAILY_QUEST_ID = 'muell';
 
-export const AVATAR_COLORS = ['#6AA8FF', '#F0553A', '#FFA630', '#5FD68F', '#B58CFF', '#FF7AB6'];
+// Farben aus der Palette: Azure, Watermelon, Lemon, Malachite, Amethyst
+export const AVATAR_COLORS = ['#1283EB', '#FF5E54', '#FFE459', '#2BBF5D', '#7B61FF'];
+export const HAIR_STYLES = ['Kurz', 'Mütze', 'Locken', 'Lang'];
 
 export interface Friend {
   id: string;
   name: string;
   color: string;
+  hair: number;
   enviro: number;
   social: number;
 }
 
 export const FRIENDS: Friend[] = [
-  { id: 'mia', name: 'Mia', color: '#F0553A', enviro: 812, social: 640 },
-  { id: 'jonas', name: 'Jonas', color: '#FFA630', enviro: 701, social: 590 },
-  { id: 'lena', name: 'Lena', color: '#5FD68F', enviro: 655, social: 720 },
+  { id: 'mia', name: 'Mia', color: '#FF5E54', hair: 3, enviro: 812, social: 640 },
+  { id: 'jonas', name: 'Jonas', color: '#FFE459', hair: 1, enviro: 701, social: 590 },
+  { id: 'lena', name: 'Lena', color: '#2BBF5D', hair: 2, enviro: 655, social: 720 },
 ];
 
 export interface CrewEvent {
@@ -128,7 +131,7 @@ export interface CrewEvent {
 }
 
 export const EVENTS: CrewEvent[] = [
-  { id: 'e1', day: 'MI', date: '11', title: 'Müllsammel-Runde', meta: '17:30 · Stadtpark', color: 'var(--orange)' },
+  { id: 'e1', day: 'MI', date: '11', title: 'Müllsammel-Runde', meta: '17:30 · Stadtpark', color: 'var(--yellow)' },
   { id: 'e2', day: 'SA', date: '14', title: 'Repair-Café', meta: '11:00 · Mia + 3 weitere', color: 'var(--red)' },
   { id: 'e3', day: 'SO', date: '15', title: 'Baumpflanz-Aktion', meta: '10:00 · 24 dabei', color: 'var(--blue)' },
 ];

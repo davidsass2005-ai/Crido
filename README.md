@@ -3,7 +3,9 @@
 Die Social-Media-App, die deinen Planeten-Score und deinen Sozial-Score spielerisch nach oben bringt.
 Freiwillig, nur unter Freunden, für den Planeten.
 
-**Stand: Phase 0 – klickbarer Prototyp (PWA, Beispieldaten, alles lokal im Browser gespeichert).**
+**Stand: Phase 0 – klickbarer Prototyp (PWA, Beispieldaten, alles lokal im Browser gespeichert).
+
+**Design:** Comic-/Kartenspiel-Look mit Maskottchen „Erdi“. Farben: Signal Black #282828, Creamy Milk #F8F3EC, Watermelon #FF5E54 (Social), Malachite #2BBF5D (Enviro), Azure #1283EB (Community), Lemon #FFE459 (Highlights), Amethyst #7B61FF (Team). Schriften: Archivo Black, Patrick Hand, Space Grotesk.**
 
 ## Was der Prototyp kann
 

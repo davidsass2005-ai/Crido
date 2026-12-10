@@ -10,7 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource/press-start-2p": "^5.1.1",
+    "@fontsource/archivo-black": "^5.1.1",
+    "@fontsource/patrick-hand": "^5.1.1",
     "@fontsource/space-grotesk": "^5.1.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

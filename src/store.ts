@@ -34,6 +34,7 @@ interface State {
   tab: Tab;
   name: string;
   avatarColor: string;
+  avatarHair: number;
   answers: Record<string, number>;
   enviro: number;
   social: number;
@@ -54,6 +55,7 @@ interface Actions {
   setTab: (t: Tab) => void;
   setName: (n: string) => void;
   setAvatarColor: (c: string) => void;
+  setAvatarHair: (h: number) => void;
   answer: (questionId: string, points: number) => void;
   finishQuiz: () => void;
   acceptQuest: (id: string) => void;
@@ -72,6 +74,7 @@ const initial: State = {
   tab: 'home',
   name: '',
   avatarColor: AVATAR_COLORS[0],
+  avatarHair: 0,
   answers: {},
   enviro: 0,
   social: 0,
@@ -102,6 +105,7 @@ export const useStore = create<State & Actions>()(
       },
       setName: (name) => set({ name }),
       setAvatarColor: (avatarColor) => set({ avatarColor }),
+      setAvatarHair: (avatarHair) => set({ avatarHair }),
 
       answer: (questionId, points) => set((s) => ({ answers: { ...s.answers, [questionId]: points } })),
 
@@ -174,7 +178,14 @@ export const useStore = create<State & Actions>()(
     }),
     {
       name: 'enviro-credit',
-      version: 1,
+      version: 2,
+      // v1 -> v2: neue Farbpalette, Frisur hinzugefügt
+      migrate: (persisted) => {
+        const s = (persisted ?? {}) as Partial<State>;
+        if (!s.avatarColor || !AVATAR_COLORS.includes(s.avatarColor)) s.avatarColor = AVATAR_COLORS[0];
+        if (typeof s.avatarHair !== 'number') s.avatarHair = 0;
+        return s as State & Actions;
+      },
       partialize: (s) => {
         const { toast: _toast, ...rest } = s;
         return rest;

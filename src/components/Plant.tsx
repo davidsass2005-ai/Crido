@@ -693,6 +693,38 @@ function MoodDeco({ mood, stage }: { mood: Mood; stage: Stage }) {
   return null;
 }
 
+// ---------- Schmutz (wird mit dem Schwamm entfernt) ----------
+const SPOTS: [number, number, number][] = [
+  [72, 150, 13], [128, 170, 15], [96, 186, 11], [140, 128, 10], [62, 118, 9], [112, 96, 9], [84, 72, 8], [150, 160, 8], [56, 176, 10], [120, 140, 7],
+];
+function Dirt({ clip, level }: { clip: string; level: number }) {
+  const n = Math.ceil((level / 100) * SPOTS.length);
+  return (
+    <g clipPath={`url(#${clip})`} aria-hidden="true">
+      <g opacity={0.35 + (level / 100) * 0.45}>
+        {SPOTS.slice(0, n).map(([x, y, r], i) => (
+          <path
+            key={i}
+            d={`M${x - r} ${y} C${x - r} ${y - r * 0.9} ${x + r * 0.6} ${y - r} ${x + r} ${y - r * 0.2} C${x + r * 1.2} ${y + r * 0.6} ${x + r * 0.2} ${y + r} ${x - r * 0.3} ${y + r * 0.8} C${x - r * 0.9} ${y + r * 0.7} ${x - r} ${y + r * 0.4} ${x - r} ${y} Z`}
+            fill="#7A5230"
+          />
+        ))}
+        {SPOTS.slice(0, n).map(([x, y, r], i) => (
+          <circle key={'s' + i} cx={x + r * 1.5} cy={y - r * 0.8} r={2} fill="#7A5230" />
+        ))}
+      </g>
+    </g>
+  );
+}
+function Stink() {
+  return (
+    <g fill="none" stroke="#8A9A3A" strokeWidth={3} strokeLinecap="round" opacity=".8" aria-hidden="true">
+      <path className="stink" d="M30 90 C24 80 36 74 30 64 C24 54 36 48 30 38" />
+      <path className="stink" style={{ animationDelay: '.7s' }} d="M172 96 C166 86 178 80 172 70 C166 60 178 54 172 44" />
+    </g>
+  );
+}
+
 // ---------- Die Figur ----------
 export interface PlantProps {
   stage: Stage;
@@ -704,11 +736,13 @@ export interface PlantProps {
   jump?: boolean;
   silhouette?: boolean;
   shadow?: boolean;
+  /** 0–100: wie schmutzig die Figur ist */
+  dirt?: number;
   style?: CSSProperties;
   title?: string;
 }
 
-export function Plant({ stage, mood = 'happy', bloom = 'sonne', equipped = {}, size = 200, animate = true, jump = false, silhouette = false, shadow = true, style, title }: PlantProps) {
+export function Plant({ stage, mood = 'happy', bloom = 'sonne', equipped = {}, size = 200, animate = true, jump = false, silhouette = false, shadow = true, dirt = 0, style, title }: PlantProps) {
   const clip = useId().replace(/:/g, '');
   const g = GEO[stage];
   const [fx, fy, fs] = g.face;
@@ -741,6 +775,7 @@ export function Plant({ stage, mood = 'happy', bloom = 'sonne', equipped = {}, s
           </g>
         )}
         <Body stage={stage} bloom={bloom} clothId={equipped.body} clip={clip} />
+        {dirt > 4 && <Dirt clip={clip} level={dirt} />}
         <Face x={fx} y={fy} s={fs} mood={mood} />
         {equipped.neck && (
           <g transform={`translate(${nx} ${ny}) scale(${nw / 100})`}>
@@ -765,6 +800,7 @@ export function Plant({ stage, mood = 'happy', bloom = 'sonne', equipped = {}, s
         )}
         <MoodDeco mood={mood} stage={stage} />
       </g>
+      {dirt >= 70 && <Stink />}
       {equipped.pet && <Pet id={equipped.pet} />}
     </svg>
   );

@@ -427,3 +427,17 @@ h1, h2, h3, p { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Pflege-Werkzeuge */
+.stink { animation: stink 2.4s ease-in-out infinite; }
+@keyframes stink { 0% { opacity: 0; transform: translateY(10px); } 40% { opacity: .9; } 100% { opacity: 0; transform: translateY(-14px); } }
+.tool-btn { touch-action: none; user-select: none; -webkit-user-select: none; }
+.tool-ghost { position: fixed; z-index: 60; pointer-events: none; transform: translate(-50%, -50%); transition: rotate 160ms; filter: drop-shadow(3px 4px 0 rgba(40,40,40,.25)); }
+.pour-drop { position: absolute; width: 8px; height: 12px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #1283EB; border: 2px solid #282828; animation: pour .55s linear infinite; }
+@keyframes pour { from { transform: translateY(0); opacity: 1; } to { transform: translateY(90px); opacity: 0; } }
+.bubble-pop { position: absolute; border-radius: 50%; border: 2px solid #282828; background: rgba(255,255,255,.85); animation: bubble-pop .8s ease-out forwards; pointer-events: none; }
+@keyframes bubble-pop { from { transform: scale(.3); opacity: 1; } to { transform: translateY(-40px) scale(1.2); opacity: 0; } }
+.weed { position: absolute; bottom: 0; transform-origin: 50% 100%; animation: sway 3s ease-in-out infinite; }
+.weed.plucked { animation: pluck .5s ease-in forwards; }
+@keyframes sway { 50% { transform: rotate(4deg); } }
+@keyframes pluck { to { transform: translateY(-80px) rotate(30deg); opacity: 0; } }

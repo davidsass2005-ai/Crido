@@ -1,17 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
-import { currentNeeds, isDoneThisWeek, levelOf, levelProgress, stageOf, useStore, weekGain, WATER_COOLDOWN } from '../store';
+import { useEffect, useState } from 'react';
+import { currentNeeds, isDoneThisWeek, levelOf, levelProgress, stageOf, useStore, weekGain } from '../store';
 import { COMMUNITY_GOAL, DAILY_QUEST_ID, FRIENDS, QUESTS, TIPS } from '../data/content';
 import { weakestChapter } from '../data/quiz';
-import { Bubble, Leaves, ScoreRow, SectionLabel, Sparkle } from '../components/ui';
+import { Leaves, ScoreRow, SectionLabel, Sparkle } from '../components/ui';
 import { Sym, type SymName } from '../components/icons';
-import { Plant, STAGES, type Mood } from '../components/Plant';
-import { Scene } from '../components/Scene';
+import { Plant, STAGES } from '../components/Plant';
+import { Garden } from '../components/Garden';
 import { QuestSheet, questColors } from '../components/QuestSheet';
 import { ShopSheet } from '../components/ShopSheet';
 import { GrowthSheet } from '../components/GrowthSheet';
 import { Evolve } from '../components/Evolve';
-
-const PET_LINES = ['Hihi, das kitzelt!', 'Gemeinsam wachsen wir!', 'Du bist meine Lieblingsperson.', 'Noch mal!'];
 
 /** Ring-Anzeige für ein Bedürfnis */
 function Need({ icon, label, value, color }: { icon: SymName; label: string; value: number; color: string }) {
@@ -68,11 +66,6 @@ export function Home() {
   const now = useNow();
   const [open, setOpen] = useState<string | null>(null);
   const [sheet, setSheet] = useState<null | 'shop' | 'growth'>(null);
-  const [react, setReact] = useState<null | 'pet' | 'water'>(null);
-  const [line, setLine] = useState<string | null>(null);
-  const [hearts, setHearts] = useState<number[]>([]);
-  const timer = useRef<number | undefined>(undefined);
-
   const needs = currentNeeds(s.needs, now);
   const stage = stageOf(s.xp);
   const lvl = levelOf(s.xp);
@@ -84,45 +77,17 @@ export function Home() {
   const goalPct = Math.min(100, (s.communityKg / COMMUNITY_GOAL.goal) * 100);
   const mia = FRIENDS.find((f) => f.id === 'mia')!;
   const clock = untilMidnight(now);
-  const waterWait = Math.min(WATER_COOLDOWN, Math.max(0, WATER_COOLDOWN - (now - s.lastWatered)));
   const next = STAGES[stage + 1];
   const xpToNext = next ? (next.minLevel - 1) * 100 - s.xp : 0;
 
-  const lowest = Math.min(needs.water, needs.sun, needs.mood);
-  const mood: Mood = s.sleeping ? 'sleep' : react === 'pet' ? 'laugh' : react === 'water' ? 'content' : lowest < 30 ? 'sad' : lowest < 50 ? 'meh' : 'happy';
-
   const message = (() => {
-    if (s.sleeping) return 'Zzz … Tippe auf „Aufwecken“, wenn du mich brauchst.';
-    if (line) return line;
-    if (needs.water < 30) return 'Ich hab Durst! Gieß mich oder mach eine Umwelt-Quest.';
+    if (needs.water < 30) return 'Ich hab Durst! Zieh die Gießkanne über mich oder mach eine Umwelt-Quest.';
     if (needs.sun < 30) return 'Mir fehlt Sonne. Triff deine Crew bei einer Social-Quest!';
     if (needs.mood < 30) return 'Mir ist langweilig. Streichel mich mal?';
     if (!dailyDone && !dailyActive) return `Heute: ${daily.title}. Machen wir das?`;
     if (next) return `Noch ${xpToNext} XP, dann werde ich ${next.name === 'Blume' ? 'eine Blume' : `ein ${next.name}`}!`;
     return 'Ich bin voll erblüht. Danke dir!';
   })();
-
-  const flash = (kind: 'pet' | 'water', text?: string) => {
-    window.clearTimeout(timer.current);
-    setReact(kind);
-    setLine(text ?? null);
-    timer.current = window.setTimeout(() => {
-      setReact(null);
-      setLine(null);
-    }, 1600);
-  };
-
-  const onPet = () => {
-    if (s.sleeping) return;
-    s.pet();
-    setHearts((h) => [...h.slice(-4), Date.now()]);
-    flash('pet', PET_LINES[Math.floor(Math.random() * PET_LINES.length)]);
-  };
-
-  const onWater = () => {
-    if (s.water()) flash('water', 'Aaah, das tut gut!');
-    else s.showToast(`Gießen wieder in ${Math.ceil(waterWait / 3600000)} Std.`, true);
-  };
 
   return (
     <main className="screen" style={{ gap: 14 }}>
@@ -135,9 +100,14 @@ export function Home() {
             <span style={{ display: 'block', height: '100%', width: `${levelProgress(s.xp) * 100}%`, background: 'var(--ink)' }} />
           </span>
         </button>
-        <button className="circle-btn" style={{ width: 46, height: 46 }} onClick={() => setSheet('shop')} aria-label="Laden">
-          <Sym name="shop" size={24} />
-        </button>
+        <div className="row" style={{ gap: 8 }}>
+          <button className="circle-btn" style={{ width: 46, height: 46 }} onClick={s.toggleSleep} aria-label={s.sleeping ? 'Aufwecken' : 'Schlafen'}>
+            <Sym name={s.sleeping ? 'sun' : 'moon'} size={24} />
+          </button>
+          <button className="circle-btn" style={{ width: 46, height: 46 }} onClick={() => setSheet('shop')} aria-label="Laden">
+            <Sym name="shop" size={24} />
+          </button>
+        </div>
       </header>
 
       {/* Bedürfnisse */}
@@ -147,56 +117,8 @@ export function Home() {
         <Need icon="heart" label="Laune" value={needs.mood} color="var(--green)" />
       </section>
 
-      {/* Die Pflanze */}
-      <Scene height={390} night={s.sleeping}>
-        <div style={{ position: 'absolute', left: 14, right: 14, top: 14 }}>
-          <Bubble tail={150} style={{ fontSize: 20, padding: '10px 14px 12px' }}>
-            {message}
-          </Bubble>
-        </div>
-        <button
-          onClick={onPet}
-          aria-label="Pflanze streicheln"
-          style={{ position: 'absolute', left: '50%', bottom: 46, transform: 'translateX(-50%)', border: 0, background: 'none', padding: 0, cursor: 'pointer' }}
-        >
-          <Plant stage={stage} mood={mood} bloom={s.bloom} equipped={s.equipped} size={250} jump={react === 'pet'} key={react === 'pet' ? hearts[hearts.length - 1] : 'idle'} />
-        </button>
-        {hearts.map((h, i) => (
-          <span key={h} className="float-up" style={{ position: 'absolute', left: `${44 + ((i * 13) % 14)}%`, bottom: 230 }}>
-            <Sym name="heart" size={26} />
-          </span>
-        ))}
-        {react === 'water' && (
-          <div className="watering" style={{ position: 'absolute', right: '14%', bottom: 230 }}>
-            <Sym name="can" size={54} />
-            {[0, 1, 2].map((i) => (
-              <span key={i} className="drip" style={{ position: 'absolute', left: -4 - i * 10, top: 40 + i * 6, animationDelay: `${i * 0.18}s` }}>
-                <Sym name="drop" size={16} />
-              </span>
-            ))}
-          </div>
-        )}
-        <span className="pill" style={{ position: 'absolute', left: '50%', bottom: 12, transform: 'translateX(-50%)', background: 'var(--card)', fontSize: 14 }}>
-          {s.name || 'Player'} · {STAGES[stage].name}
-        </span>
-      </Scene>
-
-      {/* Aktionen */}
-      <section className="row" style={{ justifyContent: 'space-around' }} aria-label="Aktionen">
-        {[
-          { icon: 'can' as const, label: waterWait ? `${Math.ceil(waterWait / 3600000)} Std.` : 'Gießen', on: onWater, dim: !!waterWait },
-          { icon: 'shop' as const, label: 'Laden', on: () => setSheet('shop') },
-          { icon: 'sprout' as const, label: 'Wachstum', on: () => setSheet('growth') },
-          { icon: s.sleeping ? ('sun' as const) : ('moon' as const), label: s.sleeping ? 'Aufwecken' : 'Schlafen', on: s.toggleSleep },
-        ].map((a) => (
-          <div key={a.label} className="col" style={{ alignItems: 'center', gap: 6 }}>
-            <button className="circle-btn" onClick={a.on} aria-label={a.label} style={{ opacity: a.dim ? 0.55 : 1 }}>
-              <Sym name={a.icon} size={30} />
-            </button>
-            <span className="small">{a.label}</span>
-          </div>
-        ))}
-      </section>
+      {/* Die Pflanze mit Werkzeugen */}
+      <Garden message={message} />
 
       {/* Daily Quest */}
       <section className="card col bg-yellow" style={{ gap: 12 }} aria-label="Daily Quest">

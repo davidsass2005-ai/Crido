@@ -27,8 +27,17 @@ export interface Needs {
 export const MAX_SCORE = 1000;
 export const XP_PER_LEVEL = 100;
 export const START_LEAVES = 100;
-export const WATER_COOLDOWN = 4 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
+/** Pflege im Garten: Schmutz und Unkraut kommen mit der Zeit */
+const DIRT_PER_HOUR = 5;
+/** Fürs Putzen gibt's höchstens alle 4 Std. Credit (sonst endlos rubbeln) */
+const CLEAN_REWARD_EVERY = 4 * HOUR;
+const WEED_EVERY = 3 * HOUR;
+export const MAX_WEEDS = 6;
+/** Private Quests: erst nach 1 Std. für andere, und es gibt weniger Credit */
+export const PRIVATE_LOCK = HOUR;
+export const PRIVATE_SHARE = 0.6;
+export const PRIVATE_MAX = 20;
 const DAY = 24 * HOUR;
 const DECAY = { water: 3, sun: 2.5, mood: 4 }; // Punkte pro Stunde
 
@@ -57,6 +66,39 @@ export function currentNeeds(n: Needs, now = Date.now()): Needs {
   };
 }
 
+export interface Weed {
+  id: string;
+  x: number; // Position in % der Szenenbreite
+  size: number;
+}
+
+export interface PrivateQuest {
+  id: string;
+  title: string;
+  photo?: string; // kleines JPEG als Data-URL
+  points: number;
+  score: Score;
+  by: string; // Name der Person
+  friendId?: string;
+  byMe?: boolean;
+  createdAt: number;
+}
+
+/** Was jemand bekommt, der eine Private Quest erledigt */
+export const privateReward = (q: PrivateQuest) => Math.max(1, Math.round(q.points * PRIVATE_SHARE));
+
+export function currentDirt(d: { v: number; ts: number }, now = Date.now()) {
+  return clamp(d.v + (DIRT_PER_HOUR * Math.max(0, now - d.ts)) / HOUR, 100);
+}
+
+const WEED_SPOTS = [24, 31, 70, 78, 86, 94];
+function makeWeed(existing: Weed[]): Weed | null {
+  const free = WEED_SPOTS.filter((x) => !existing.some((w) => Math.abs(w.x - x) < 4));
+  if (!free.length) return null;
+  const x = free[Math.floor(Math.random() * free.length)];
+  return { id: uid(), x: x + (Math.random() * 4 - 2), size: 0.85 + Math.random() * 0.35 };
+}
+
 interface State {
   phase: Phase;
   tab: Tab;
@@ -80,8 +122,14 @@ interface State {
   bloom: string;
   ownedBlooms: string[];
   needs: Needs;
-  lastWatered: number;
   sleeping: boolean;
+  dirt: { v: number; ts: number };
+  lastCleaned: number;
+  weeds: Weed[];
+  weedTs: number;
+  myPrivate: PrivateQuest[];
+  privateActive: string[];
+  privateDone: string[];
   seenStage: Stage;
   toast: { text: string; minus?: boolean } | null;
 }
@@ -100,7 +148,13 @@ interface Actions {
   highFive: (id: string) => void;
   // Pflanze
   boostNeeds: (d: Partial<Omit<Needs, 'ts'>>) => void;
-  water: () => boolean;
+  addWater: (n: number) => void;
+  scrub: (amount: number) => void;
+  pluck: (id: string) => void;
+  tickGarden: () => void;
+  createPrivate: (q: Pick<PrivateQuest, 'title' | 'photo' | 'points' | 'score'>) => void;
+  acceptPrivate: (id: string) => void;
+  completePrivate: (q: PrivateQuest) => void;
   pet: () => void;
   toggleSleep: () => void;
   buy: (id: string) => boolean;
@@ -136,8 +190,14 @@ const initial: State = {
   bloom: BLOOMS[0].id,
   ownedBlooms: [BLOOMS[0].id],
   needs: { water: 60, sun: 60, mood: 70, ts: Date.now() },
-  lastWatered: 0,
   sleeping: false,
+  dirt: { v: 0, ts: Date.now() },
+  lastCleaned: 0,
+  weeds: [],
+  weedTs: Date.now(),
+  myPrivate: [],
+  privateActive: [],
+  privateDone: [],
   seenStage: 0,
   toast: null,
 };
@@ -167,7 +227,11 @@ export const useStore = create<State & Actions>()(
           leaves: START_LEAVES,
           phase: 'result',
           log: [],
-          needs: { water: 70, sun: 70, mood: 90, ts: Date.now() },
+          needs: { water: 55, sun: 70, mood: 90, ts: Date.now() },
+          // Ein bisschen zu tun gibt es gleich am Anfang
+          dirt: { v: 35, ts: Date.now() },
+          weeds: [{ id: uid(), x: 26, size: 1 }, { id: uid(), x: 84, size: 1.1 }],
+          weedTs: Date.now(),
         });
       },
 
@@ -238,12 +302,82 @@ export const useStore = create<State & Actions>()(
           };
         }),
 
-      water: () => {
+      addWater: (n) => {
+        set({ sleeping: false });
+        get().boostNeeds({ water: n, mood: n / 6 });
+      },
+
+      // Schwamm: Schmutz runter; wer richtig sauber macht, bekommt ein kleines bisschen Credit
+      scrub: (amount) => {
+        const now = Date.now();
+        const before = currentDirt(get().dirt, now);
+        if (before < 0.5) return;
+        const after = Math.max(0, before - amount);
+        set({ dirt: { v: after, ts: now } });
+        if (after === 0) {
+          const rewarded = now - get().lastCleaned >= CLEAN_REWARD_EVERY;
+          set({ lastCleaned: now });
+          if (!rewarded) return;
+          get().boostNeeds({ mood: 12 });
+          set((s) => ({ leaves: s.leaves + 1 }));
+          get().addEntry('Pflanze geputzt', 'enviro', 1);
+        }
+      },
+
+      pluck: (id) => {
+        if (!get().weeds.some((w) => w.id === id)) return;
+        set((s) => ({ weeds: s.weeds.filter((w) => w.id !== id), leaves: s.leaves + 1 }));
+        get().boostNeeds({ mood: 4 });
+        get().addEntry('Unkraut gezupft', 'enviro', 1);
+      },
+
+      tickGarden: () => {
         const s = get();
-        if (Date.now() - s.lastWatered < WATER_COOLDOWN) return false;
-        set({ lastWatered: Date.now(), sleeping: false });
-        get().boostNeeds({ water: 25, mood: 5 });
-        return true;
+        const now = Date.now();
+        const due = Math.floor((now - s.weedTs) / WEED_EVERY);
+        if (due <= 0) return;
+        const weeds = [...s.weeds];
+        for (let i = 0; i < due && weeds.length < MAX_WEEDS; i++) {
+          const w = makeWeed(weeds);
+          if (w) weeds.push(w);
+        }
+        set({ weeds, weedTs: s.weedTs + due * WEED_EVERY });
+      },
+
+      createPrivate: ({ title, photo, points, score }) => {
+        const q: PrivateQuest = {
+          id: 'p-' + uid(),
+          title: title.trim(),
+          photo,
+          points: Math.max(1, Math.min(PRIVATE_MAX, Math.round(points))),
+          score,
+          by: get().name || 'Du',
+          byMe: true,
+          createdAt: Date.now(),
+        };
+        set((s) => ({ myPrivate: [q, ...s.myPrivate].slice(0, 30) }));
+        get().showToast('Private Quest erstellt');
+      },
+
+      acceptPrivate: (id) => {
+        if (get().privateActive.includes(id)) return;
+        set((s) => ({ privateActive: [...s.privateActive, id] }));
+        get().showToast('Quest angenommen');
+      },
+
+      completePrivate: (q) => {
+        const s = get();
+        // Eigene Quests und noch gesperrte Quests zählen nicht
+        if (q.byMe || s.privateDone.includes(q.id) || Date.now() - q.createdAt < PRIVATE_LOCK) return;
+        const r = privateReward(q);
+        set((st) => ({
+          privateActive: st.privateActive.filter((x) => x !== q.id),
+          privateDone: [...st.privateDone, q.id],
+          xp: st.xp + r * 2,
+          leaves: st.leaves + r,
+        }));
+        get().boostNeeds(q.score === 'enviro' ? { water: r * 2, mood: 8 } : { sun: r * 2, mood: 8 });
+        get().addEntry(q.title, q.score, r);
       },
 
       pet: () => {
@@ -299,12 +433,13 @@ export const useStore = create<State & Actions>()(
     }),
     {
       name: 'enviro-credit',
-      version: 3,
-      // v2 -> v3: Pflanze statt Avatar, Blätter, Laden, Bedürfnisse
+      version: 4,
+      // v2 -> v3: Pflanze statt Avatar; v3 -> v4: Pflege (Schmutz, Unkraut), Private Quests
       migrate: (persisted) => {
-        const s = { ...initial, ...((persisted ?? {}) as Partial<State>) } as State & { avatarColor?: string; avatarHair?: number };
+        const s = { ...initial, ...((persisted ?? {}) as Partial<State>) } as State & { avatarColor?: string; avatarHair?: number; lastWatered?: number };
         delete s.avatarColor;
         delete s.avatarHair;
+        delete s.lastWatered; // v4: Gießen per Ziehen statt Cooldown
         if (s.phase === 'app' && !s.leaves) s.leaves = START_LEAVES;
         s.seenStage = stageForLevel(levelOf(s.xp));
         return s as State & Actions;

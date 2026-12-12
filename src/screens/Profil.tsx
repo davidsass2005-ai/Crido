@@ -1,21 +1,11 @@
 import { useState } from 'react';
 import { levelOf, levelProgress, stageOf, useStore, XP_PER_LEVEL } from '../store';
-import type { Score } from '../data/quiz';
 import { ScoreRow, SectionLabel, Sheet, Sparkle } from '../components/ui';
 import { Sym, type SymName } from '../components/icons';
 import { Plant, STAGES } from '../components/Plant';
 import { ShopSheet } from '../components/ShopSheet';
 import { GrowthSheet } from '../components/GrowthSheet';
-
-// Schnell selbst melden: auch Minuspunkte. Ehrlichkeit ist Teil des Spiels.
-const QUICK: { text: string; score: Score; delta: number }[] = [
-  { text: 'Kurzstreckenflug gebucht', score: 'enviro', delta: -10 },
-  { text: 'Mit dem Auto statt Rad', score: 'enviro', delta: -3 },
-  { text: 'Fast Fashion gekauft', score: 'enviro', delta: -5 },
-  { text: 'Second Hand gekauft', score: 'enviro', delta: 5 },
-  { text: 'Freund beim Umzug geholfen', score: 'social', delta: 10 },
-  { text: 'Treffen kurzfristig abgesagt', score: 'social', delta: -3 },
-];
+import { CreatePrivateSheet } from '../components/PrivateQuest';
 
 const timeAgo = (ts: number) => {
   const m = Math.round((Date.now() - ts) / 60000);
@@ -70,8 +60,11 @@ export function Profil() {
       </div>
 
       <button className="btn block dark shadow" onClick={() => setSheet('report')}>
-        <Sparkle size={14} color="var(--milk)" /> Etwas melden <Sparkle size={14} color="var(--milk)" />
+        <Sym name="camera" size={20} /> Etwas melden
       </button>
+      <p className="small" style={{ textAlign: 'center', color: 'var(--muted)', marginTop: -6 }}>
+        Foto machen und daraus eine Private Quest für deine Crew erstellen.
+      </p>
 
       <div className="row" style={{ justifyContent: 'space-around' }}>
         {(
@@ -129,30 +122,7 @@ export function Profil() {
       {sheet === 'shop' && <ShopSheet onClose={close} />}
       {sheet === 'growth' && <GrowthSheet onClose={close} />}
 
-      {sheet === 'report' && (
-        <Sheet title="Ehrlich melden" onClose={close}>
-          <p className="hand" style={{ fontSize: 21 }}>
-            Was ist passiert? Auch Minuspunkte gehören dazu.
-          </p>
-          {QUICK.map((q) => (
-            <button
-              key={q.text}
-              className="card sm row between"
-              style={{ textAlign: 'left', padding: '12px 14px', fontWeight: 700, fontSize: 15 }}
-              onClick={() => {
-                s.addEntry(q.text, q.score, q.delta);
-                close();
-              }}
-            >
-              <span>{q.text}</span>
-              <span className="pill" style={{ background: q.delta >= 0 ? 'var(--green)' : 'var(--red)' }}>
-                {q.delta > 0 ? '+' : '−'}
-                {Math.abs(q.delta)} {q.score === 'enviro' ? 'Enviro' : 'Social'}
-              </span>
-            </button>
-          ))}
-        </Sheet>
-      )}
+      {sheet === 'report' && <CreatePrivateSheet onClose={close} />}
 
       {sheet === 'reset' && (
         <Sheet title="Neu starten?" onClose={close}>

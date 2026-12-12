@@ -1,14 +1,19 @@
 import { useState } from 'react';
 import { isDoneThisWeek, useStore } from '../store';
-import { QUESTS, type QuestCategory } from '../data/content';
+import { CREW_PRIVATE, QUESTS, type QuestCategory } from '../data/content';
 import { PointsBadge, QuestSheet, catLabel, questColors } from '../components/QuestSheet';
 import { Sym, type SymName } from '../components/icons';
+import { Creator, CreatePrivateSheet, PrivateQuestSheet, PrivateStatus, QuestPhoto, useMinuteNow } from '../components/PrivateQuest';
+import type { PrivateQuest } from '../store';
 
-const FILTERS: { id: 'alle' | QuestCategory; label: string; icon?: SymName }[] = [
+type Filter = 'alle' | QuestCategory | 'privat';
+
+const FILTERS: { id: Filter; label: string; icon?: SymName }[] = [
   { id: 'alle', label: 'Alle' },
   { id: 'umwelt', label: 'Umwelt', icon: 'sprout' },
   { id: 'sozial', label: 'Sozial', icon: 'people' },
   { id: 'team', label: 'Team', icon: 'flag' },
+  { id: 'privat', label: 'Privat', icon: 'camera' },
 ];
 
 // Kalender nur als "frei" / "belegt", ohne Termindetails (Beispieldaten)
@@ -23,11 +28,17 @@ const WEEK = [
 ];
 
 export function Quests() {
-  const [filter, setFilter] = useState<'alle' | QuestCategory>('alle');
+  const [filter, setFilter] = useState<Filter>('alle');
+  const [openPrivate, setOpenPrivate] = useState<PrivateQuest | null>(null);
+  const [create, setCreate] = useState(false);
+  const myPrivate = useStore((s) => s.myPrivate);
+  const now = useMinuteNow();
+  const privates = [...myPrivate, ...CREW_PRIVATE];
   const [open, setOpen] = useState<string | null>(null);
   const active = useStore((s) => s.activeQuests);
   const completedWeek = useStore((s) => s.completedWeek);
-  const list = QUESTS.filter((q) => filter === 'alle' || q.category === filter);
+  const list = filter === 'privat' ? [] : QUESTS.filter((q) => filter === 'alle' || q.category === filter);
+  const showPrivate = filter === 'alle' || filter === 'privat';
 
   return (
     <main className="screen">
@@ -107,6 +118,39 @@ export function Quests() {
         })}
       </section>
 
+      {showPrivate && (
+        <section className="col" style={{ gap: 12 }} aria-label="Private Quests">
+          <div className="row between">
+            <p className="display" style={{ fontSize: 18 }}>
+              Private Quests
+            </p>
+            <button className="btn yellow shadow" style={{ height: 38, fontSize: 11 }} onClick={() => setCreate(true)}>
+              <Sym name="camera" size={16} /> Erstellen
+            </button>
+          </div>
+          <p className="small" style={{ color: 'var(--muted)', marginTop: -6 }}>
+            Von deiner Crew fotografiert. Frei nach 1 Stunde, nie für dich selbst, 60 % der Punkte.
+          </p>
+          {privates.map((q) => (
+            <button key={q.id} className="card sm row" style={{ textAlign: 'left', padding: 10, alignItems: 'stretch', gap: 12 }} onClick={() => setOpenPrivate(q)}>
+              <div style={{ width: 84, flex: '0 0 auto' }}>
+                <QuestPhoto q={q} height={84} radius={10} />
+              </div>
+              <div className="col grow" style={{ gap: 4, minWidth: 0 }}>
+                <p style={{ fontWeight: 700, fontSize: 15, lineHeight: 1.25 }}>{q.title}</p>
+                <div className="row" style={{ gap: 6, marginTop: 'auto' }}>
+                  <Creator q={q} size={26} />
+                  <span className="small grow">{q.byMe ? 'Du' : q.by}</span>
+                  <PrivateStatus q={q} now={now} />
+                </div>
+              </div>
+            </button>
+          ))}
+        </section>
+      )}
+
+      {openPrivate && <PrivateQuestSheet q={openPrivate} onClose={() => setOpenPrivate(null)} />}
+      {create && <CreatePrivateSheet onClose={() => setCreate(false)} />}
       {open && <QuestSheet id={open} onClose={() => setOpen(null)} />}
     </main>
   );

@@ -18,7 +18,8 @@ const C = {
 export type SymName =
   | 'leaf' | 'drop' | 'sun' | 'heart' | 'star' | 'sprout' | 'bike' | 'carrot' | 'house' | 'bag' | 'people'
   | 'flag' | 'shirt' | 'hat' | 'paw' | 'flower' | 'scroll' | 'reset' | 'lock' | 'hand' | 'camera' | 'close'
-  | 'plus' | 'check' | 'right' | 'left' | 'moon' | 'can' | 'shop' | 'glasses' | 'sparkle' | 'bulb' | 'trophy' | 'clock';
+  | 'plus' | 'check' | 'right' | 'left' | 'moon' | 'can' | 'shop' | 'glasses' | 'sparkle' | 'bulb' | 'trophy' | 'clock'
+  | 'sponge' | 'glove' | 'weed' | 'pen';
 
 const p = { stroke: INK, strokeWidth: 2, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
 
@@ -192,6 +193,37 @@ const SYMS: Record<SymName, ReactNode> = {
     <>
       <circle {...p} cx="12" cy="12" r="8.5" fill={C.white} />
       <path {...p} fill="none" d="M12 7 L12 12 L15.5 14" />
+    </>
+  ),
+  sponge: (
+    <>
+      <path {...p} fill={C.yellow} d="M4 9 C4 7 5 6 7 6 L18 6 C20 6 21 7 21 9 L21 16 C21 18 20 19 18 19 L7 19 C5 19 4 18 4 16 Z" />
+      <path {...p} fill={C.green} d="M4 9 C4 7 5 6 7 6 L18 6 C20 6 21 7 21 9 L21 10.5 L4 10.5 Z" />
+      <circle cx="9" cy="14" r="1.2" fill={INK} />
+      <circle cx="14" cy="15.5" r="1" fill={INK} />
+      <circle cx="17" cy="13" r="1.1" fill={INK} />
+    </>
+  ),
+  glove: (
+    <>
+      <path {...p} fill={C.red} d="M7 21 L7 12 C7 10 6 8.5 4.5 7.5 C3.5 6.8 4.4 5.3 5.6 5.8 C7.4 6.6 8.2 8 8.6 9.2 L8.6 4.6 C8.6 3.2 10.8 3.2 10.8 4.6 L10.8 9 L10.8 3.6 C10.8 2.2 13 2.2 13 3.6 L13 9 L13 4.4 C13 3 15.2 3 15.2 4.4 L15.2 9.4 L15.2 6.2 C15.2 4.8 17.4 4.8 17.4 6.2 L17.4 14 C17.4 17 16 19 16 21 Z" />
+      <path {...p} fill={C.yellow} d="M6.4 19 L16.6 19 L16.6 22 L6.4 22 Z" />
+    </>
+  ),
+  weed: (
+    <>
+      <path {...p} fill="none" d="M12 21 L12 9" />
+      <path {...p} fill={C.leaf} d="M12 21 C8 20 4 17 3 12 C7 13 10 16 12 21 Z" />
+      <path {...p} fill={C.leaf} d="M12 21 C16 20 20 17 21 12 C17 13 14 16 12 21 Z" />
+      <path {...p} fill={C.leaf} d="M12 16 C9 14 7 11 7.5 8 C10 9.5 11.5 12 12 16 Z" />
+      <circle {...p} cx="12" cy="6" r="3.4" fill={C.yellow} />
+    </>
+  ),
+  pen: (
+    <>
+      <path {...p} fill={C.yellow} d="M4 20 L5 15 L16 4 L20 8 L9 19 Z" />
+      <path {...p} fill={C.red} d="M14 6 L18 10" />
+      <path {...p} fill={C.milk} d="M4 20 L5 15 L9 19 Z" />
     </>
   ),
 };

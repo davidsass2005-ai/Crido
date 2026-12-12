@@ -2,6 +2,7 @@
 
 import type { Score } from './quiz';
 import type { Equipped, Stage } from '../components/Plant';
+import type { PrivateQuest } from '../store';
 
 export type QuestCategory = 'umwelt' | 'sozial' | 'team';
 
@@ -166,3 +167,13 @@ export const TIPS: Record<string, string> = {
   konsum: 'Dein größter Hebel ist Konsum: Reparieren statt neu kaufen bringt Enviro und Social.',
   sozial: 'Dein größter Hebel ist Soziales: Ein Repair-Café-Besuch bringt dir +25 Social.',
 };
+
+// Private Quests der Crew: von Freunden fotografiert und beschrieben.
+// Erst eine Stunde nach dem Erstellen frei, nie für die Person selbst.
+const MIN = 60 * 1000;
+const T0 = Date.now();
+export const CREW_PRIVATE: PrivateQuest[] = [
+  { id: 'pq-mia-1', title: 'Sperrmüll am Spielplatz Lindenstraße zum Wertstoffhof bringen', points: 12, score: 'enviro', by: 'Mia', friendId: 'mia', createdAt: T0 - 180 * MIN },
+  { id: 'pq-lena-1', title: 'Frau Weber (3. Stock) beim Wocheneinkauf helfen', points: 10, score: 'social', by: 'Lena', friendId: 'lena', createdAt: T0 - 95 * MIN },
+  { id: 'pq-jonas-1', title: 'Äste vom Radweg am Kanal wegräumen', points: 8, score: 'enviro', by: 'Jonas', friendId: 'jonas', createdAt: T0 - 25 * MIN },
+];

@@ -44,3 +44,9 @@ src/
 2. **Phase 1 – MVP:** Login + Datenbank (Supabase), echte Freundesliste, Foto-Upload, Bestätigung durch Freunde, 20 Quests
 3. **Phase 2 – Pilot:** Uni-Community, Quests von lokalen Partnern, Kalender (nur frei/belegt)
 4. **Phase 3 – Scale:** Sponsored Quests, Team-Version, mehr Städte
+
+## Online testen (GitHub Pages)
+
+Jeder Push auf `main` baut die App und veröffentlicht sie unter
+https://davidsass2005-ai.github.io/Crido/ (Workflow: `.github/workflows/pages.yml`).
+Einmalig nötig: im Repo unter Settings → Pages bei „Source“ **GitHub Actions** wählen.

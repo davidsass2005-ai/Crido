@@ -9,8 +9,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Enviro Credit',
-        short_name: 'Enviro Credit',
+        name: 'Crido',
+        short_name: 'Crido',
         description: 'Bring deinen Planeten-Score und Sozial-Score spielerisch nach oben.',
         lang: 'de',
         theme_color: '#F8F3EC',

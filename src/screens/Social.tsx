@@ -16,7 +16,7 @@ export function Social() {
   ].sort((a, b) => b.score - a.score);
   const myPlace = ranking.findIndex((r) => r.me) + 1;
   const podium = [ranking[1], ranking[0], ranking[2]];
-  const inviteLink = `https://enviro-credit.app/join/${encodeURIComponent((s.name || 'player').toLowerCase())}`;
+  const inviteLink = `https://crido.app/join/${encodeURIComponent((s.name || 'player').toLowerCase())}`;
 
   return (
     <main className="screen">
@@ -195,7 +195,7 @@ export function Social() {
           <button
             className="btn block dark shadow"
             onClick={async () => {
-              const data = { title: 'Enviro Credit', text: 'Spiel mit mir Enviro Credit!', url: inviteLink };
+              const data = { title: 'Crido', text: 'Spiel mit mir Crido!', url: inviteLink };
               try {
                 if (navigator.share) await navigator.share(data);
                 else {

@@ -432,6 +432,7 @@ export const useStore = create<State & Actions>()(
       reset: () => set({ ...initial, needs: { ...initial.needs, ts: Date.now() } }),
     }),
     {
+      // Speicher-Schlüssel bleibt gleich, damit gespeicherte Fortschritte nach der Umbenennung erhalten bleiben
       name: 'enviro-credit',
       version: 4,
       // v2 -> v3: Pflanze statt Avatar; v3 -> v4: Pflege (Schmutz, Unkraut), Private Quests

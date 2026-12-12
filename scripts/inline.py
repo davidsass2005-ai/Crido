@@ -3,7 +3,7 @@ import base64, re, sys
 from pathlib import Path
 
 dist = Path(sys.argv[1] if len(sys.argv) > 1 else 'dist')
-out = Path(sys.argv[2] if len(sys.argv) > 2 else 'enviro-credit-prototyp.html')
+out = Path(sys.argv[2] if len(sys.argv) > 2 else 'crido-prototyp.html')
 html = (dist / 'index.html').read_text(encoding='utf-8')
 
 def b64(p, mime):

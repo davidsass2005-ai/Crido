@@ -39,9 +39,8 @@ export function StartScreen() {
   return (
     <main className="screen no-nav" style={{ gap: 16 }}>
       <h1 className="display" style={{ fontSize: 34, lineHeight: 0.95, textAlign: 'center', marginTop: 4 }}>
-        ENVIRO{' '}
-        <span style={{ background: 'var(--green)', border: 'var(--line)', borderRadius: 12, padding: '2px 10px', display: 'inline-block', transform: 'rotate(-2deg)', boxShadow: 'var(--shadow-sm)' }}>
-          CREDIT
+        <span style={{ background: 'var(--green)', border: 'var(--line)', borderRadius: 14, padding: '4px 18px', display: 'inline-block', transform: 'rotate(-2deg)', boxShadow: 'var(--shadow-sm)', fontSize: 44 }}>
+          CRIDO
         </span>
       </h1>
 
@@ -96,7 +95,7 @@ export function StartScreen() {
       )}
 
       <p className="small" style={{ textAlign: 'center', color: 'var(--muted)' }}>
-        Ja, der Name ist Satire. Freiwillig, nur unter Freunden, für den Planeten.
+        Freiwillig, nur unter Freunden, für den Planeten.
       </p>
     </main>
   );

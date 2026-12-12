@@ -1,4 +1,4 @@
-# Enviro Credit
+# Crido
 
 Die Social-Media-App, die deinen Planeten-Score und deinen Sozial-Score spielerisch nach oben bringt.
 Freiwillig, nur unter Freunden, für den Planeten.
@@ -23,7 +23,7 @@ npm install
 npm run dev        # Dev-Server, auch im WLAN erreichbar (Handy!)
 npm run build      # Produktions-Build nach dist/ (inkl. Service Worker / PWA)
 npm run preview    # Build lokal ansehen
-python3 scripts/inline.py dist enviro-credit-prototyp.html   # alles in eine HTML-Datei packen
+python3 scripts/inline.py dist crido-prototyp.html   # alles in eine HTML-Datei packen
 ```
 
 ## Aufbau
